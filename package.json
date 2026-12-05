@@ -23,7 +23,7 @@
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
     "ai": "7.0.187",
-    "framer-motion": "^12.42.2",
+    "framer-motion": "^14.14.0",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.86.0",
     "motion": "^12.42.2",

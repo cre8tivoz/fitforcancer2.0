@@ -1,4 +1,4 @@
-import { createPublicKey, verify, type JsonWebKey as NodeJsonWebKey } from "node:crypto";
+import { createPublicKey, verify } from "node:crypto";
 import { getBaselinePool } from "./athenaBaseline.js";
 
 type HeaderMap = Record<string, string | string[] | undefined>;
@@ -12,7 +12,19 @@ const authBaseUrl = () => (process.env.NEON_AUTH_BASE_URL ?? "").replace(/\/$/, 
 const authorisedEmail = () => (process.env.ATHENA_TUNING_EMAIL ?? "").trim().toLowerCase();
 const b64urlJson = (input: string) => JSON.parse(Buffer.from(input, "base64url").toString("utf8"));
 
-type SigningJwk = NodeJsonWebKey & { kid?: string; alg?: string; use?: string };
+// The JWK shape we read out of the JWKS document. Declared structurally rather
+// than imported: @types/node 26 stopped exporting `JsonWebKey` from node:crypto.
+type SigningJwk = {
+  kty: string;
+  kid?: string;
+  alg?: string;
+  use?: string;
+  crv?: string;
+  x?: string;
+  y?: string;
+  n?: string;
+  e?: string;
+};
 let jwksCache: { keys: SigningJwk[]; expiresAt: number } | undefined;
 const getJwks = async () => {
   const url = process.env.NEON_AUTH_JWKS_URL;

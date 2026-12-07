@@ -112,7 +112,7 @@ describe("deterministic swap exclusions", () => {
     let call = 0;
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (!url.includes("generativelanguage.googleapis.com")) throw new Error(`Unexpected route ${url}`);
+      if (new URL(url).hostname !== "generativelanguage.googleapis.com") throw new Error(`Unexpected route ${url}`);
       call += 1;
       const toolCall = candidate([{ functionCall: { id: "movement-call", name: "recommend_movement", args: { count: 1 } } }]);
       const text = candidate([{ text: "Here is a different gentle movement." }]);

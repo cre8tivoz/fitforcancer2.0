@@ -118,6 +118,27 @@ const isRecoveredMessage = (value: unknown): value is AthenaTurnMessage => {
 const INTERRUPTED_BY_RELOAD =
   'The reply was interrupted when this page reloaded. Your message is safe — tap Retry when you are ready.';
 
+/**
+ * A half-streamed reply is never saved as an answer. If it carries the request
+ * it was answering, it is saved as an interrupted turn with that request, so a
+ * reload restores a working Retry (for example a held request resolved by a
+ * score tap, whose user turn is not the last message).
+ */
+const toRecoverableMessages = (messages: readonly AthenaTurnMessage[]): AthenaTurnMessage[] =>
+  messages.flatMap((message) => {
+    if (!message.isStreaming) return [message];
+    if (!message.retryRequest) return [];
+    return [
+      {
+        ...message,
+        content: INTERRUPTED_BY_RELOAD,
+        isStreaming: false,
+        isInterrupted: true,
+        recommendations: undefined,
+      },
+    ];
+  });
+
 const loadRecoverySnapshot = (): RecoverySnapshot | null => {
   if (!canUseSessionStorage()) return null;
   try {
@@ -269,8 +290,7 @@ export const useAthenaSession = (): AthenaSessionState => {
     }
     saveRecoverySnapshot({
       version: RECOVERY_VERSION,
-      // A half-streamed reply is not saved; recovery offers Retry instead.
-      messages: messages.filter((message) => !message.isStreaming).slice(-MAX_RECOVERED_MESSAGES),
+      messages: toRecoverableMessages(messages).slice(-MAX_RECOVERED_MESSAGES),
       input,
       pendingRequest,
       hasStartedConversation,

@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import type React from 'react';
 import type { CancerTypeOption, ChatContext, ChatMessage } from '../types';
 import type { FatigueState } from './useFatigueState';
-import type { AthenaRetryRequest, AthenaSessionState, AthenaTurnMessage } from './useAthenaSession';
+import type { AthenaRetryRequest, AthenaSessionState, AthenaTurnMessage, PendingAthenaRequest } from './useAthenaSession';
 import { getGeminiStreamingResponsePayload, isAthenaStreamAbort } from '../services/geminiService';
 import { getFatigueZone } from '../utils/fatigueScore';
 import { describeFatigueScoreAge, isFatigueScoreFresh } from '../utils/patientContextStorage';
@@ -37,6 +37,28 @@ const bandWord = (score: number) => getFatigueZone(score).split(' ')[1] ?? '';
  * notes and interrupted placeholders are dropped, and neighbouring same-role
  * turns are merged so the provider always sees alternating roles.
  */
+/**
+ * A held request carries every user message sent while it waited ("No
+ * dairy, I am allergic to milk"), so those restrictions reach the server
+ * when it finally resolves. History for the server stops before the held
+ * turn, so they would otherwise be lost.
+ */
+export const heldRequestContent = (
+  held: PendingAthenaRequest,
+  transcript: readonly AthenaTurnMessage[],
+  finalReply?: string,
+): string => {
+  const heldIndex = transcript.findIndex((message) => message.id === held.turnId);
+  const intervening =
+    heldIndex < 0
+      ? []
+      : transcript
+          .slice(heldIndex + 1)
+          .filter((message) => message.role === 'user' && !message.localOnly && message.content.trim())
+          .map((message) => message.content);
+  return [held.originalPrompt, ...intervening, ...(finalReply ? [finalReply] : [])].join('\n\n');
+};
+
 export const buildRequestHistory = (
   messages: readonly AthenaTurnMessage[],
   finalUserContent: string,
@@ -282,7 +304,7 @@ export const useAthenaAssistant = ({
             appendUserMessage: userMessage,
             retryRequest: {
               userTurnId: pendingRequest.turnId,
-              requestContent: `${pendingRequest.originalPrompt}\n\n${text}`,
+              requestContent: heldRequestContent(pendingRequest, completed, text),
               intentText: pendingRequest.originalPrompt,
             },
             turnScore: spokenScore,
@@ -391,7 +413,11 @@ export const useAthenaAssistant = ({
         setHasStartedConversation(true);
         void streamReply({
           baseMessages: clearFatiguePrompts(baseMessages),
-          retryRequest: { userTurnId: held.turnId, requestContent: held.originalPrompt, intentText: held.originalPrompt },
+          retryRequest: {
+            userTurnId: held.turnId,
+            requestContent: heldRequestContent(held, baseMessages),
+            intentText: held.originalPrompt,
+          },
           turnScore: score,
           cancerType: fatigueState.cancerType,
         });

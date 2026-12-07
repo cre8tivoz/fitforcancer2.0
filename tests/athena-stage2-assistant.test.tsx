@@ -127,6 +127,55 @@ describe('Stage 2 /assistant working slice', () => {
     expect(energyHistory()).toHaveLength(1);
   });
 
+  it('keeps a restriction sent while a request is held when a score chip later resolves it', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonReply('Noted — no dairy.'))
+      .mockResolvedValueOnce(jsonReply('A dairy-free idea.', [{ kind: 'recipe', id: '12' }]));
+    vi.stubGlobal('fetch', fetchMock);
+    renderAssistant();
+
+    await send(user, 'Something to eat please');
+    expect(fetchMock).not.toHaveBeenCalled();
+    await send(user, 'No dairy, I am allergic to milk');
+    await screen.findByText('Noted — no dairy.');
+    await user.click(screen.getAllByRole('button', { name: 'Set fatigue score to 6' })[0]);
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const body = requestBody(fetchMock, 1);
+    expect(body.context.fatigueScore).toBe(6);
+    expect(body.history[body.history.length - 1]).toEqual({
+      role: 'user',
+      content: 'Something to eat please\n\nNo dairy, I am allergic to milk',
+    });
+  });
+
+  it('restores a working Retry after a reload mid-reply to a chip-resolved request', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(() => new Promise(() => undefined)));
+    const view = renderAssistant();
+
+    await send(user, 'One gentle movement please');
+    await user.click(screen.getByRole('button', { name: 'Set fatigue score to 5' }));
+    await screen.findByText(/thinking/i);
+
+    // Simulate iOS discarding the tab, then reloading it.
+    view.unmount();
+    const fetchMock = vi.fn().mockResolvedValue(jsonReply('Here is a gentle option.', [{ kind: 'movement', id: '9' }]));
+    vi.stubGlobal('fetch', fetchMock);
+    renderAssistant();
+
+    expect(await screen.findByText(/interrupted when this page reloaded/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /retry/i }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const body = requestBody(fetchMock);
+    expect(body.context.fatigueScore).toBe(5);
+    expect(body.history[body.history.length - 1].content).toBe('One gentle movement please');
+    expect(await screen.findByText('Here is a gentle option.')).toBeInTheDocument();
+    expect(energyHistory()).toHaveLength(1);
+  });
+
   it('offers a one-tap confirmation for a stale score and keeps it stale when the person skips', async () => {
     const user = userEvent.setup();
     seedStaleScore(7);

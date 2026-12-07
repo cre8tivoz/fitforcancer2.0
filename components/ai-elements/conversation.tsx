@@ -26,12 +26,14 @@ const ConversationContext = createContext<ConversationContextValue | null>(null)
 const BOTTOM_THRESHOLD_PX = 72;
 
 export type ConversationProps = React.HTMLAttributes<HTMLDivElement> & {
+  bottomThreshold?: number;
   viewportRef?: React.Ref<HTMLDivElement>;
 };
 
 export const Conversation: React.FC<ConversationProps> = ({
   className = '',
   children,
+  bottomThreshold = BOTTOM_THRESHOLD_PX,
   viewportRef: externalViewportRef,
   ...props
 }) => {
@@ -59,10 +61,10 @@ export const Conversation: React.FC<ConversationProps> = ({
     if (!viewport) return;
 
     const distance = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
-    const nextIsAtBottom = distance <= BOTTOM_THRESHOLD_PX;
+    const nextIsAtBottom = distance <= bottomThreshold;
     isAtBottomRef.current = nextIsAtBottom;
     setIsAtBottom(nextIsAtBottom);
-  }, []);
+  }, [bottomThreshold]);
 
   const scrollToBottom = useCallback(
     (behavior?: ScrollBehavior) => {

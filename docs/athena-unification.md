@@ -107,6 +107,10 @@ Use these contracts across the interface, `useAthenaSession`, `useFatigueState` 
 
 **Future models and Vercel Hobby runtime.** Keep `ATHENA_MODEL`, `ATHENA_TIMEOUT_MS` (`25_000` ms), `ATHENA_GENERATION_SETTINGS` (`maxOutputTokens: 4096`), `ATHENA_GOOGLE_OPTIONS` (`thinkingLevel: "medium"`) and `getAthenaTransport()` centralised in `api/_lib/athenaConfig.ts`, with `ATHENA_TRANSPORT=sdk` ready for side-by-side preview runs of future candidate models (for example `gemini-4-hydrogen`) against the 34 synthetic scenarios in `tests/fixtures/athena-model-quality.json` (194 historical trials with repeats) before changing production defaults. On the Vercel Hobby deployment (`vercel.json` currently omits an explicit function `maxDuration`), verify **Fluid Compute** is enabled so the deployed function’s effective execution limit comfortably covers `ATHENA_TIMEOUT_MS` across first-pass selection, deterministic tool execution, optional empty-selection recovery and streaming synthesis through terminal `event: done` on preview.
 
+### Stage 1 mobile header
+
+The sticky header has three elements: the Fit for Cancer logomark menu, the full Athena title, and Energy Bank. The logo opens browsing, resources, exports, project links and privacy controls. An eight-second hint introduces it once per session. Energy Bank opens a fatigue check-in linked to the same score as the chat picker, with a secondary link to full history.
+
 ## Build order and sign-off
 
 | Stage | Evidence to bring back |

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 
@@ -52,11 +52,11 @@ describe('ATHENA Stage 1 mobile design preview (/preview/athena)', () => {
     expect(screen.getByRole('link', { name: 'Food' })).toHaveAttribute('href', '/nutrition');
     expect(screen.getByRole('link', { name: 'Movement' })).toHaveAttribute('href', '/exercise');
     expect(screen.getByRole('link', { name: 'Australian Resources' })).toHaveAttribute('href', '/resources');
-    expect(screen.getByRole('link', { name: 'Resources' })).toHaveAttribute('href', '/resources');
+
 
     // Scenario switcher and secondary utilities stay collapsed by default
     expect(screen.getByRole('button', { name: /preview scenarios/i })).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('button', { name: /conversation options/i })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: /open fit for cancer menu/i })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
 
@@ -68,6 +68,26 @@ describe('ATHENA Stage 1 mobile design preview (/preview/athena)', () => {
     cleanup();
     renderPreviewRoute(['/assistant']);
     expect(screen.getByRole('button', { name: /set fatigue score to 8/i })).toBeInTheDocument();
+  });
+
+  it('dismisses the logo hint after eight seconds and remembers the dismissal', async () => {
+    renderPreviewRoute();
+    const dismiss = await screen.findByRole('button', { name: 'Dismiss menu hint' });
+    fireEvent.click(dismiss);
+    cleanup();
+    renderPreviewRoute();
+    expect(screen.queryByLabelText('Dismiss menu hint')).toBeNull();
+    cleanup();
+    sessionStorage.clear();
+    vi.useFakeTimers();
+    try {
+      renderPreviewRoute();
+      expect(screen.getByLabelText('Dismiss menu hint')).toBeVisible();
+      act(() => vi.advanceTimersByTime(8000));
+      expect(screen.queryByLabelText('Dismiss menu hint')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('holds Step 1 request and resolves via UI tap, free-text score + dairy constraint, or topic pivot', async () => {
@@ -156,9 +176,26 @@ describe('ATHENA Stage 1 mobile design preview (/preview/athena)', () => {
     await user.click(screen.getByRole('menuitemradio', { name: /2\. returning visit/i }));
 
     expect(screen.getByText(/Last recorded yesterday · 7\/10/i)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Confirm 7/10' }));
+    await user.click(screen.getByRole('button', { name: 'Choose new score' }));
+    expect(screen.getAllByRole('button', { name: 'Set fatigue score to 7' })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Confirm 7/10' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: /energy bank, previously/i }));
+    const bank = screen.getByRole('region', { name: 'Energy Bank check-in' });
+    expect(within(bank).getByRole('link')).toHaveAttribute('href', '/energy-bank');
+    await user.click(within(bank).getByRole('button', { name: 'Confirm 7/10' }));
     expect(screen.queryByText(/Last recorded yesterday · 7\/10/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /change fatigue score, currently 7 out of 10/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /energy bank, currently 7 out of 10/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Fatigue 7/10' }));
+    await user.click(screen.getByRole('button', { name: 'Set fatigue score to 5' }));
+    const trigger = screen.getByRole('button', { name: /energy bank, currently 5/i });
+    await user.click(trigger);
+    expect(screen.getByRole('button', { name: 'Set fatigue score to 5' })).toHaveAttribute('aria-pressed', 'true');
+    await user.keyboard('{Escape}');
+    expect(trigger).toHaveFocus();
+    await user.click(trigger);
+    await user.click(screen.getByRole('button', { name: 'Set fatigue score to 3' }));
+    expect(screen.getByRole('button', { name: 'Fatigue 3/10' })).toBeVisible();
 
     // Switch to Scenario 3: 27 Nov vent-only journey
     await user.click(screen.getByRole('button', { name: /preview scenarios/i }));
@@ -258,15 +295,16 @@ describe('ATHENA Stage 1 mobile design preview (/preview/athena)', () => {
     expect(composer).toHaveValue('Also no nuts if possible');
 
     // Navigating to Resources and back preserves preview transcript and unsent draft
-    await user.click(screen.getByRole('link', { name: 'Resources' }));
+    await user.click(screen.getByRole('button', { name: /open fit for cancer menu/i }));
+    await user.click(screen.getByRole('menuitem', { name: 'Australian Resources' }));
     expect(await screen.findByRole('heading', { name: /Evidence & Resources/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Return to preview' }));
     expect(await screen.findByRole('heading', { name: 'Diaphragmatic Breathing' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: /message athena/i })).toHaveValue('Also no nuts if possible');
 
-    // Verify tucked ⋯ menu Clear Saved Browser Data flow
-    await user.click(screen.getByRole('button', { name: /conversation options/i }));
+    // Verify logomark menu Clear Saved Browser Data flow
+    await user.click(screen.getByRole('button', { name: /open fit for cancer menu/i }));
     const menu = screen.getByRole('menu', { name: /conversation options/i });
     expect(within(menu).getByText(/helps keep the app free · not treatment support/i)).toBeInTheDocument();
 

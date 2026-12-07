@@ -153,6 +153,29 @@ describe('AthenaDetailSheet', () => {
     expect(movementButton).toHaveFocus();
   });
 
+  it('finishes the first Close traversal before opening a second item and swiping back', async () => {
+    const user = userEvent.setup();
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const finishBack = () => {
+      window.history.replaceState({}, '', '/preview/athena');
+      fireEvent(window, new PopStateEvent('popstate', { state: {} }));
+    };
+    render(<DetailSheetHarness />);
+    const movement = screen.getByRole('button', { name: /view movement/i });
+    const recipe = screen.getByRole('button', { name: /view recipe/i });
+    await user.click(movement);
+    await user.click(screen.getByRole('button', { name: /close diaphragmatic/i }));
+    expect(back).toHaveBeenCalledTimes(1);
+    finishBack();
+    expect(movement).toHaveFocus();
+    await user.click(recipe);
+    expect(screen.queryByRole('heading', { name: 'Diaphragmatic Breathing' })).toBeNull();
+    finishBack();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(recipe).toHaveFocus();
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
   it('consumes the transient history entry once on Escape across repeated opens without double-popping', async () => {
     const user = userEvent.setup();
     window.history.replaceState({}, '', '/preview/athena');

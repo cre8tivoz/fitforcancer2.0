@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { RECIPES } from '../../constants';
 import { MOVEMENTS } from '../../movements';
 import { AthenaRecommendationRef } from '../../types';
@@ -67,9 +67,18 @@ const AthenaDetailSheet: React.FC<AthenaDetailSheetProps> = ({
 
   const requestClose = useCallback(() => {
     if (!wasOpenRef.current && !isOpen) return;
-    consumeTransientHistory();
+    const token = historyTokenRef.current;
+    if (token && window.history.state?.athenaDetailSheet === token) {
+      // Keep the sheet modal until Back has consumed this entry. Otherwise a
+      // quick tap on a second card can push its marker before the first pop.
+      if (!consumingHistoryRef.current) {
+        consumingHistoryRef.current = true;
+        window.history.back();
+      }
+      return;
+    }
     onClose();
-  }, [consumeTransientHistory, isOpen, onClose]);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (isOpen && !wasOpenRef.current) {
@@ -207,7 +216,7 @@ const AthenaDetailSheet: React.FC<AthenaDetailSheetProps> = ({
       : undefined;
 
   return (
-    <AnimatePresence>
+    <>
       {isOpen && (
         <div
           className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-6"
@@ -259,7 +268,7 @@ const AthenaDetailSheet: React.FC<AthenaDetailSheetProps> = ({
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </>
   );
 };
 

@@ -4,12 +4,14 @@ interface BrandLockupProps {
   className?: string;
   variant?: 'light' | 'dark';
   compact?: boolean;
+  markOnly?: boolean;
 }
 
 const BrandLockup: React.FC<BrandLockupProps> = ({
   className = '',
   variant = 'dark',
   compact = false,
+  markOnly = false,
 }) => {
   const isDark = variant === 'dark';
   const textTop = isDark ? '#FAF7F2' : '#1A2821';
@@ -20,7 +22,7 @@ const BrandLockup: React.FC<BrandLockupProps> = ({
     return (
       <svg
         className={className}
-        viewBox="0 0 220 48"
+        viewBox={markOnly ? "0 0 48 48" : "0 0 220 48"}
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-label="Fit For Cancer"

@@ -138,3 +138,11 @@
     gap: 0.5rem;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .athena-logo-hint { animation: athena-hint-fade 8s linear forwards; }
+  @keyframes athena-hint-fade {
+    0%, 96% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+}

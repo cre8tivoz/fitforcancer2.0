@@ -91,6 +91,22 @@ For SDK verification, record the revision, transport, model and tuning version. 
 
 **Home-screen installation.** The Vite configuration already declares a manifest and Workbox precaching. It lists the same logo URL at two sizes and a recovery-focused app description. Inspect the built asset URLs, actual icon sizes and launch path. Test adding Fit for Cancer to an iPhone and an Android home screen, opening directly into Athena, updating and reopening. Choose the offline promise after verifying what the built service worker serves. A sensible first target is an app shell and bundled catalogue text after a successful online visit. Show connection status and a retry action for chat. Keep API replies, admin data and exports out of caches. Test first visit offline separately from repeat visit offline, and an update during a chat or open recipe. [PWA configuration](../vite.config.ts)
 
+## State contracts and mobile PWA guardrails
+
+Use these contracts across the interface, session and server handler.
+
+| Edge case | Required behaviour |
+|---|---|
+| Score freshness | A timestamped score is usable if it was recorded within the past 12 hours or on the same local calendar day. Test both a recent score across midnight and a same-day score older than 12 hours. Show an older score with its age, for example *Last recorded yesterday · 7/10*. Treat unknown timestamps as needing confirmation. When a recommendation needs a fresh score, ask once and offer three actions: confirm the previous score, choose a new value, or skip and browse. |
+| Waiting for a score | Store the outstanding request in structured session turn context. “About a 7, and no dairy” should supply the score and add the restriction before continuing the original request. “Forget food, I just want to talk” should cancel the pending recommendation and continue the chat without cards. |
+| Energy Bank writes | Record an intentional current check-in through an explicit score tap or a structured current-fatigue field. Key the write by turn ID so a retry records it once. Replace client-side number extraction from chat prose. Past or hypothetical scores must never overwrite current fatigue or create history entries. |
+| Swapping an item | Derive `excludedMovementIds` and `excludedRecipeIds` from completed turns in `useAthenaSession`. Pass them into the server catalogue filter on both `legacy` and `sdk`. Apply the exclusion to the requested category. Reset clears both sets. An explicit request to revisit an item makes that item eligible again. |
+| Score change or reset during a reply | Give each active stream an `AbortController`. A score change or **Clear data** aborts the stream immediately. Invalidate its turn so late payloads cannot restore text or cards. On a score change, record and acknowledge the new value once. Let the person explicitly retry or send the next message. |
+| Back from a detail sheet | At `/`, push a transient sheet marker with `history.pushState`, preserving router state and keeping the URL free of patient text, score and item details. Dismiss on `popstate` and restore focus to the invoking card. The Close button consumes the same history entry once. Test Android hardware Back and iOS edge-swipe, including after repeated opens. |
+| iOS background reload and privacy | Test a 10–15 minute screen lock with an open recipe in Safari and the installed app, and separately force a reload. Evaluate tab-scoped `sessionStorage` for the active transcript and draft. Keep memory-only behaviour as the baseline until reload recovery, tab closure, session restoration and cross-tab **Clear data** have been tested. Clear data must immediately wipe memory and any recovery copy. Exclude local storage, URLs, caches and server storage as transcript recovery mechanisms. Document the chosen boundary in `athena-architecture.md`. |
+
+**Model portability and Vercel runtime.** Keep model selection in `api/_lib/athenaConfig.ts` and exercise the SDK through `ATHENA_TRANSPORT=sdk`. Evaluate candidate models such as `gemini-4-hydrogen` against the 34 synthetic scenarios before changing production defaults. The historical comparison comprised 194 trials including repeats. On Vercel Hobby, verify Fluid Compute is enabled and check the deployed function’s effective duration alongside Athena’s own request deadline. Exercise a bounded tool round and streaming synthesis through terminal completion on preview.
+
 ## Build order and sign-off
 
 | Stage | Evidence to bring back |

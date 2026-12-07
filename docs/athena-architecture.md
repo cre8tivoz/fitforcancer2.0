@@ -133,7 +133,7 @@ Clear Saved Browser Data calls `broadcastSavedDataClear()`, which writes and imm
 
 Each saved score carries a `recordedAt` timestamp (`fit-for-cancer-fatigue-recorded-at`). A score is **fresh** if it was recorded within the last 12 hours or on the same local day. Older scores are **stale**, scores with no timestamp (saved before this change) are **unconfirmed**, and timestamps more than 5 minutes in the future count as stale.
 
-- A possible safety concern (new chest pain, trouble breathing, fainting, fever, bleeding…) always goes straight to Athena as ordinary chat: never held behind a check-in, never parsed as a score, never answered with cards.
+- A possible safety concern (new chest pain, trouble breathing, gasping for breath, fainting, fever, bleeding…) always goes straight to Athena as ordinary chat: never held behind a check-in, never parsed as a score, never answered with cards.
 - Freshness is re-checked when a message is sent, not only when the page last rendered.
 - Score, zone and timestamp are always read from the same storage area, so an old untimestamped score never borrows a newer timestamp.
 - A food or movement request without a fresh score is held behind a one-time check-in prompt (0–10 buttons, "Confirm N/10" for a stale score, or Skip). No network call is made until it resolves.

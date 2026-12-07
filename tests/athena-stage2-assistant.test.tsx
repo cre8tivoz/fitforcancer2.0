@@ -200,6 +200,18 @@ describe('Stage 2 /assistant working slice', () => {
     expect(screen.queryByRole('button', { name: /view movement/i })).not.toBeInTheDocument();
   });
 
+  it('sends a breathing safety question straight to Athena even with no score yet', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue(jsonReply('Please call 000 or your treating team now.'));
+    vi.stubGlobal('fetch', fetchMock);
+    renderAssistant();
+
+    await send(user, 'I am gasping for breath. What should I do about my breathing?');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText(/call 000 or your treating team/i)).toBeInTheDocument();
+    expect(screen.queryByText(/how is your fatigue today/i)).not.toBeInTheDocument();
+  });
+
   it('records an explicit score said alongside a topic pivot', async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn().mockResolvedValue(jsonReply('Of course, let us talk.'));

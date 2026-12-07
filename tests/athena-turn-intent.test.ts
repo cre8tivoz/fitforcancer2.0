@@ -139,7 +139,13 @@ describe('review hardening', () => {
     expect(extractCurrentFatigueScore(text, ordinary)).toBeNull();
   });
 
-  it.each(['My pain is 8/10', 'nausea 6/10 today', 'the soup is 8/10'])(
+  it.each([
+    'My pain is 8/10',
+    'My pain is 8 of 10',
+    'My pain is eight out of ten',
+    'nausea 6/10 today',
+    'the soup is 8/10',
+  ])(
     'does not save a rating of something else as fatigue, even mid check-in: %s',
     (text) => {
       expect(extractCurrentFatigueScore(text, awaiting)).toBeNull();
@@ -187,6 +193,8 @@ describe('review hardening', () => {
     'I fainted this morning',
     'I have a fever of 38.5',
     "I suddenly can't breathe properly",
+    'I am gasping for breath. What should I do about my breathing?',
+    "I'm struggling for air",
   ])('flags a possible safety concern: %s', (text) => {
     expect(isSafetyConcern(text)).toBe(true);
   });

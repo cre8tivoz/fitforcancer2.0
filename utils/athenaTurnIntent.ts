@@ -64,12 +64,13 @@ const firstAcceptedMatch = (text: string, pattern: RegExp): number | null => {
   return null;
 };
 
-// "My pain is 8/10", "nausea 6/10", "the soup is 8/10": a rating of
-// something other than fatigue.
+// "My pain is 8/10", "pain is 8 of 10", "nausea six out of ten", "the soup is
+// 8/10": a rating of something other than fatigue, in every score format the
+// parser accepts.
 const OTHER_RATED_THING = String.raw`\b(?:pain|ache|aches|nausea|nauseous|sick|anxiety|anxious|stress|stressed|mood|sleep|appetite|hunger|breath(?:lessness)?|soreness|sore|headache|discomfort|worry|worried|depression|low\s+mood|soup|meal|food|recipe|movie|film|book|show|day|week|effort|workout|walk|class)\b`;
 
 const ratesSomethingElse = (text: string): boolean =>
-  new RegExp(String.raw`${OTHER_RATED_THING}[^.!?,;]{0,20}?(?:\b(?:is|was|at|about|around|of|feels?|sits\s+at)\b|[:=–-])?\s*(?:a\s+|an\s+)?\d{1,2}\s*(?:\/\s*10|out\s+of\s+(?:10|ten))`, 'i').test(text);
+  new RegExp(String.raw`${OTHER_RATED_THING}[^.!?,;]{0,20}?(?:\b(?:is|was|at|about|around|of|feels?|sits\s+at)\b|[:=–-])?\s*(?:a\s+|an\s+)?${NUMBER}${OUT_OF_TEN}`, 'i').test(text);
 
 export interface FatigueScoreOptions {
   /** Athena has just asked "how is your fatigue?" and is waiting for an answer. */
@@ -159,7 +160,7 @@ export const extractCurrentFatigueScore = (
  * never answered with catalogue cards.
  */
 export const isSafetyConcern = (text: string): boolean =>
-  /\b(?:chest\s+(?:pain|pains|tightness|pressure|hurts?)|(?:trouble|difficulty|hard|struggling|can'?t|cannot|unable\s+to)\s+(?:to\s+)?breath(?:e|ing)|(?:severe(?:ly)?|sudden(?:ly)?|new|worse|worsening|very)\s+(?:short(?:ness)?\s+of\s+breath|breathless(?:ness)?)|can'?t\s+catch\s+my\s+breath|fainted|fainting|feel(?:ing)?\s+faint|passed\s+out|blacked\s+out|collaps(?:e|ed|ing)|fever|high\s+temperature|temperature\s+of|shivering|rigou?rs|bleeding|blood\s+in|coughing\s+(?:up\s+)?blood|vomiting\s+blood|severe\s+(?:pain|headache|dizziness|diarrho?ea|vomiting)|sudden\s+(?:swelling|weakness|numbness|confusion)|seizure|emergency|ambulance|000\b|suicid\w*|kill\s+myself|self[-\s]?harm)\b/i.test(
+  /\b(?:chest\s+(?:pain|pains|tightness|pressure|hurts?)|(?:trouble|difficulty|hard|struggling|can'?t|cannot|unable\s+to)\s+(?:to\s+)?breath(?:e|ing)|(?:severe(?:ly)?|sudden(?:ly)?|new|worse|worsening|very)\s+(?:short(?:ness)?\s+of\s+breath|breathless(?:ness)?)|can'?t\s+(?:catch|get)\s+my\s+breath|gasping|(?:struggling|fighting)\s+for\s+(?:breath|air)|choking|(?:lips|face)\s+(?:are\s+|is\s+)?(?:turning\s+)?blue|fainted|fainting|feel(?:ing)?\s+faint|passed\s+out|blacked\s+out|collaps(?:e|ed|ing)|fever|high\s+temperature|temperature\s+of|shivering|rigou?rs|bleeding|blood\s+in|coughing\s+(?:up\s+)?blood|vomiting\s+blood|severe\s+(?:pain|headache|dizziness|diarrho?ea|vomiting)|sudden\s+(?:swelling|weakness|numbness|confusion)|seizure|emergency|ambulance|000\b|suicid\w*|kill\s+myself|self[-\s]?harm)\b/i.test(
     text,
   );
 

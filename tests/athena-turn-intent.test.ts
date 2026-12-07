@@ -3,6 +3,7 @@ import {
   extractCurrentFatigueScore,
   getSwapExclusions,
   isCatalogueRequest,
+  isSafetyConcern,
   isTopicPivotToPlainChat,
   parseCatalogueRequest,
 } from '../utils/athenaTurnIntent';
@@ -130,4 +131,70 @@ describe('getSwapExclusions', () => {
       excludedRecipeIds: [],
     });
   });
+});
+
+describe('review hardening', () => {
+  it.each(['7.5/10', '7.5', 'about 6.5', '1.5'])('rejects a decimal as a score instead of reading part of it: %s', (text) => {
+    expect(extractCurrentFatigueScore(text, awaiting)).toBeNull();
+    expect(extractCurrentFatigueScore(text, ordinary)).toBeNull();
+  });
+
+  it.each(['My pain is 8/10', 'nausea 6/10 today', 'the soup is 8/10'])(
+    'does not save a rating of something else as fatigue, even mid check-in: %s',
+    (text) => {
+      expect(extractCurrentFatigueScore(text, awaiting)).toBeNull();
+    },
+  );
+
+  it('still accepts a fatigue statement next to another rating', () => {
+    expect(extractCurrentFatigueScore('My fatigue is 6, pain is 8/10', awaiting)).toBe(6);
+  });
+
+  it.each(["I'm tired of cooking, but that soup is 8/10", "I'm fine, the walk was hard, effort 2/10"])(
+    'requires the feeling word right before "N/10" in ordinary chat: %s',
+    (text) => {
+      expect(extractCurrentFatigueScore(text, ordinary)).toBeNull();
+    },
+  );
+
+  it.each(['Feeling 7/10 today', "I'm about a 6/10", 'Exhausted, 8/10'])('keeps genuine "N/10" statements: %s', (text) => {
+    expect(extractCurrentFatigueScore(text, ordinary)).not.toBeNull();
+  });
+
+  it('does not treat "both"/"each" without food or movement as a request', () => {
+    expect(parseCatalogueRequest('Both of my parents are worried').wantsRecipe).toBe(false);
+    expect(parseCatalogueRequest('Both of my parents are worried').wantsMovement).toBe(false);
+    const each = parseCatalogueRequest('One of each please');
+    expect(each.wantsMovement && each.wantsRecipe).toBe(true);
+  });
+
+  it.each(["I don't want to eat today", "I don't feel like going for a walk", "I can't really eat much, I don't need food"])(
+    'treats negated statements as venting, not requests: %s',
+    (text) => {
+      const intent = parseCatalogueRequest(text);
+      expect(intent.wantsMovement || intent.wantsRecipe).toBe(false);
+    },
+  );
+
+  it('does not let a bare "again" cancel swap exclusions', () => {
+    const shown = [{ role: 'model' as const, recommendations: [{ kind: 'movement' as const, id: '16' }] }];
+    expect(getSwapExclusions("Another movement please, I'm tired again", shown).excludedMovementIds).toEqual(['16']);
+    expect(getSwapExclusions('Show me the walk again', shown).excludedMovementIds).toEqual([]);
+  });
+
+  it.each([
+    'I have chest pain and trouble breathing. What should I do?',
+    'I fainted this morning',
+    'I have a fever of 38.5',
+    "I suddenly can't breathe properly",
+  ])('flags a possible safety concern: %s', (text) => {
+    expect(isSafetyConcern(text)).toBe(true);
+  });
+
+  it.each(['Something to eat please', 'A gentle breathing exercise please', 'Snack ideas before my hospital appointment?'])(
+    'does not flag ordinary requests: %s',
+    (text) => {
+      expect(isSafetyConcern(text)).toBe(false);
+    },
+  );
 });

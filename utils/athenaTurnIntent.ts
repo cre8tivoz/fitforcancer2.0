@@ -42,7 +42,9 @@ const toScore = (raw: string | undefined): number | null => {
   return Number.isInteger(value) && value >= 0 && value <= 10 ? value : null;
 };
 
-const NUMBER = String.raw`(10|[0-9]|zero|one|two|three|four|five|six|seven|eight|nine|ten)`;
+// A whole numeric token only: "7.5/10" or "1.5" never yields 5 (decimals are
+// not valid scores, so the whole token is rejected).
+const NUMBER = String.raw`(?<![\d.,])(10|[0-9]|zero|one|two|three|four|five|six|seven|eight|nine|ten)(?![.,]\d)`;
 
 /** True when the characters after a matched number make it a quantity, not a score. */
 const followedByUnit = (text: string, endIndex: number): boolean => NON_SCORE_UNIT.test(text.slice(endIndex));
@@ -61,6 +63,13 @@ const firstAcceptedMatch = (text: string, pattern: RegExp): number | null => {
   }
   return null;
 };
+
+// "My pain is 8/10", "nausea 6/10", "the soup is 8/10": a rating of
+// something other than fatigue.
+const OTHER_RATED_THING = String.raw`\b(?:pain|ache|aches|nausea|nauseous|sick|anxiety|anxious|stress|stressed|mood|sleep|appetite|hunger|breath(?:lessness)?|soreness|sore|headache|discomfort|worry|worried|depression|low\s+mood|soup|meal|food|recipe|movie|film|book|show|day|week|effort|workout|walk|class)\b`;
+
+const ratesSomethingElse = (text: string): boolean =>
+  new RegExp(String.raw`${OTHER_RATED_THING}[^.!?,;]{0,20}?(?:\b(?:is|was|at|about|around|of|feels?|sits\s+at)\b|[:=–-])?\s*(?:a\s+|an\s+)?\d{1,2}\s*(?:\/\s*10|out\s+of\s+(?:10|ten))`, 'i').test(text);
 
 export interface FatigueScoreOptions {
   /** Athena has just asked "how is your fatigue?" and is waiting for an answer. */
@@ -102,14 +111,23 @@ export const extractCurrentFatigueScore = (
   if (!awaitingScore) {
     // 3. Outside a check-in, "N/10" counts only in a sentence about how the
     // person feels ("feeling 7/10 today"), never a rating of something else.
-    if (/\b(?:i'm|i\s+am|im|feeling|feel|tired|exhausted|wiped|drained|fatigued)\b/i.test(trimmed)) {
-      const rated = firstAcceptedMatch(trimmed, new RegExp(String.raw`\b${NUMBER}${OUT_OF_TEN}\b`, 'i'));
-      if (rated !== null) return rated;
-    }
-    return null;
+    // The feeling words must sit directly before the number, with nothing else
+    // in between ("feeling 7/10", "I'm about a 6/10", "tired, 8/10"), so "I'm
+    // tired of cooking, but that soup is 8/10" is not a check-in.
+    if (ratesSomethingElse(trimmed)) return null;
+    const rated = firstAcceptedMatch(
+      trimmed,
+      new RegExp(
+        String.raw`\b(?:i'm|i\s+am|im|feeling|feel|i\s+feel|tired|exhausted|wiped(?:\s+out)?|drained|fatigued)(?:\s*[,:–-])?\s+(?:(?:about|around|like|maybe|probably|roughly|honestly|at|a|an|today|now|right\s+now)\s+)*${NUMBER}${OUT_OF_TEN}\b`,
+        'i',
+      ),
+    );
+    return rated;
   }
 
   // 4. Awaiting a score: "7", "7/10", "about a 7, and no dairy", "I'm a 4".
+  // A rating of another symptom or item ("my pain is 8/10") is not an answer.
+  if (ratesSomethingElse(trimmed)) return null;
   const outOfTen = firstAcceptedMatch(trimmed, new RegExp(String.raw`\b${NUMBER}${OUT_OF_TEN}\b`, 'i'));
   if (outOfTen !== null) return outOfTen;
 
@@ -133,6 +151,17 @@ export const extractCurrentFatigueScore = (
   );
   return inline;
 };
+
+/**
+ * A message that may describe a safety concern (new chest pain, trouble
+ * breathing, fainting, fever, bleeding…). These go straight to Athena's
+ * safety guidance as ordinary chat: never held behind a fatigue check-in and
+ * never answered with catalogue cards.
+ */
+export const isSafetyConcern = (text: string): boolean =>
+  /\b(?:chest\s+(?:pain|pains|tightness|pressure|hurts?)|(?:trouble|difficulty|hard|struggling|can'?t|cannot|unable\s+to)\s+(?:to\s+)?breath(?:e|ing)|(?:severe(?:ly)?|sudden(?:ly)?|new|worse|worsening|very)\s+(?:short(?:ness)?\s+of\s+breath|breathless(?:ness)?)|can'?t\s+catch\s+my\s+breath|fainted|fainting|feel(?:ing)?\s+faint|passed\s+out|blacked\s+out|collaps(?:e|ed|ing)|fever|high\s+temperature|temperature\s+of|shivering|rigou?rs|bleeding|blood\s+in|coughing\s+(?:up\s+)?blood|vomiting\s+blood|severe\s+(?:pain|headache|dizziness|diarrho?ea|vomiting)|sudden\s+(?:swelling|weakness|numbness|confusion)|seizure|emergency|ambulance|000\b|suicid\w*|kill\s+myself|self[-\s]?harm)\b/i.test(
+    text,
+  );
 
 /** "Forget food, I just want to talk" — drop any held catalogue request. */
 export const isTopicPivotToPlainChat = (text: string): boolean =>
@@ -170,11 +199,18 @@ export const parseCatalogueRequest = (text: string): CatalogueRequestIntent => {
   };
   if (isTopicPivotToPlainChat(text)) return none;
 
-  const isEach = /\b(?:one of each|both|each)\b/.test(lower);
+  // "One of each" is explicit; a bare "both"/"each" counts only when the
+  // message is about food or movement ("both please, a snack and a stretch"),
+  // never in "both of my parents are worried".
+  const isEach =
+    /\bone\s+of\s+each\b/.test(lower) ||
+    (/\b(?:both|each)\b/.test(lower) && /\b(?:food|eat|recipes?|meals?|snacks?|movements?|exercises?|stretch(?:es)?|activit(?:y|ies)|options?|suggestions?)\b/.test(lower));
   const isSwap =
     /\b(?:another|different|something\s+else|other\s+(?:one|option|idea)|new\s+(?:one|option|idea)|already\s+(?:suggested|shown|had)|swap|instead)\b/.test(lower);
+  // "Again" re-admits earlier items only when it points at one ("that one
+  // again", "show me the walk again"), not "I'm exhausted again".
   const isRevisit =
-    /\b(?:again|go\s+back\s+to|revisit|the\s+same\s+one|that\s+one\s+again|show\s+me\s+that\s+again|earlier\s+one)\b/.test(lower);
+    /\b(?:go\s+back\s+to|revisit|the\s+same\s+one|earlier\s+one|(?:that|this|it|the\s+\w+)\s+(?:one\s+)?again|(?:show|give|send)\s+(?:me\s+)?(?:that|it|the\s+\w+)(?:\s+\w+)?\s+again)\b/.test(lower);
 
   const mentionsMovement =
     /\b(?:movements?|exercises?|walk(?:ing)?|stretch(?:es|ing)?|activity|activities|move|breathing|mobility|strength|balance|workout)\b/.test(lower);
@@ -183,9 +219,15 @@ export const parseCatalogueRequest = (text: string): CatalogueRequestIntent => {
 
   // Venting about food or movement ("I can't eat much today") is not a
   // catalogue request; asking for one is.
+  // A trigger word right after a negation ("I don't want to eat today",
+  // "I don't feel like going for a walk") is venting, not a request.
+  const withoutNegatedTriggers = lower.replace(
+    /\b(?:don'?t|do\s+not|doesn'?t|can'?t|cannot|can\s+not|won'?t|not|never|no)\s+(?:\w+\s+){0,2}?(?:want|wanna|need|like|feel\s+like)\b/g,
+    ' ',
+  );
   const isRequest =
     text.includes('?') ||
-    /\b(?:want|wanna|need|like|give|suggest|recommend|show|find|ideas?|options?|something|what\s+(?:can|could|should)\s+i|could\s+you|can\s+you|please|help\s+(?:me\s+)?with|another|different|one|two|three|more|swap|instead)\b/.test(lower);
+    /\b(?:want|wanna|need|like|give|suggest|recommend|show|find|ideas?|options?|something|what\s+(?:can|could|should)\s+i|could\s+you|can\s+you|please|help\s+(?:me\s+)?with|another|different|one|two|three|more|swap|instead)\b/.test(withoutNegatedTriggers);
   const wantsMovement = isEach || (mentionsMovement && isRequest);
   const wantsRecipe = isEach || (mentionsRecipe && isRequest);
 

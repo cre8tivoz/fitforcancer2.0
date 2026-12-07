@@ -40,19 +40,21 @@ const PRIMARY_BUTTON_CLASS =
 const SECONDARY_BUTTON_CLASS =
   'inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)]';
 
-/** Follows new text only when the reader just sent a message (never when a card or older turn is open). */
-const ConversationFollower: React.FC<{ messageCount: number; latestRole: 'user' | 'model' | undefined }> = ({
-  messageCount,
-  latestRole,
-}) => {
+/**
+ * Scrolls to the latest turn only when the reader sends a message. The sent
+ * turn and its empty reply placeholder arrive together, so this follows the
+ * newest user-turn ID rather than the last message's role. Other updates
+ * (cards, local notes, streaming text) never move a reader who scrolled up.
+ */
+const ConversationFollower: React.FC<{ latestUserTurnId: string | undefined }> = ({ latestUserTurnId }) => {
   const { scrollToBottom } = useConversation();
-  const previousCountRef = useRef(messageCount);
+  const previousIdRef = useRef(latestUserTurnId);
 
   useEffect(() => {
-    const previous = previousCountRef.current;
-    previousCountRef.current = messageCount;
-    if (messageCount > previous && latestRole === 'user') scrollToBottom();
-  }, [latestRole, messageCount, scrollToBottom]);
+    const previous = previousIdRef.current;
+    previousIdRef.current = latestUserTurnId;
+    if (latestUserTurnId && latestUserTurnId !== previous) scrollToBottom();
+  }, [latestUserTurnId, scrollToBottom]);
 
   return null;
 };
@@ -114,6 +116,13 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
     if (messages.length === 0) setActiveDetailRef(null);
   }, [messages.length]);
 
+  // A fatigue change closes an open detail: its card was chosen for the old score.
+  const previousScoreRef = useRef(score);
+  useEffect(() => {
+    if (previousScoreRef.current !== score) setActiveDetailRef(null);
+    previousScoreRef.current = score;
+  }, [score]);
+
   const handleChooseScore = (value: number) => {
     setInlinePicker(false);
     setIsScorePickerOpen(false);
@@ -148,6 +157,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
 
   const exportableMessages = messages.filter((message) => !message.isStreaming && message.content.trim());
   const latestMessage = messages[messages.length - 1];
+  const latestUserTurnId = [...messages].reverse().find((message) => message.role === 'user')?.id;
   const showThinking = isLoading && latestMessage?.isStreaming && !latestMessage.content;
   const showWelcome = !hasStartedConversation && messages.length === 0;
 
@@ -239,7 +249,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
               </div>
             ) : (
               <>
-                <ConversationFollower messageCount={messages.length} latestRole={latestMessage?.role} />
+                <ConversationFollower latestUserTurnId={latestUserTurnId} />
                 <ConversationContent className="mx-auto w-full max-w-2xl gap-5 px-4 py-5">
                   {session.wasRecovered && (
                     <p className="rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-600" role="status">

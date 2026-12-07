@@ -583,10 +583,15 @@ export const buildDeterministicPreviewReply = ({
   const recipeExclusions =
     intent.wantsRecipe && (intent.isSwap || forceSwap) ? excludedRecipeIds : [];
 
-  const userHistory = [
-    ...(constraintHistory ?? history).filter((m) => m.role === 'user').map((m) => ({ role: 'user', content: m.content })),
-    { role: 'user', content: prompt },
-  ];
+  // A retry's constraintHistory is the whole transcript, which already holds
+  // the answered prompt in its original place. Appending it again would let it
+  // override a later correction ("Actually no drinks, a proper meal").
+  const userHistory = constraintHistory
+    ? constraintHistory.filter((m) => m.role === 'user').map((m) => ({ role: 'user', content: m.content }))
+    : [
+        ...history.filter((m) => m.role === 'user').map((m) => ({ role: 'user', content: m.content })),
+        { role: 'user', content: prompt },
+      ];
   const constraints = deriveRecipeConstraints(userHistory);
 
   const recommendations: AthenaRecommendationRef[] = [];

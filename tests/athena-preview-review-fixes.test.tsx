@@ -98,6 +98,21 @@ describe('Stage 1 preview: automated-review fixes', () => {
     }
   });
 
+  it('3b. Retry keeps a later correction instead of re-applying the original prompt last', () => {
+    const prompt = 'Something to drink please';
+    const userTurn: PreviewTurnMessage = { id: 'u1', role: 'user', content: prompt };
+    const interrupted: PreviewTurnMessage = { id: 'm1', role: 'model', isInterrupted: true, interruptedUserPrompt: prompt, content: 'Interrupted.' };
+    const correction: PreviewTurnMessage = { id: 'u2', role: 'user', content: 'Actually no drinks, a proper meal' };
+    const withCorrection = buildDeterministicPreviewReply({
+      prompt,
+      score: 4,
+      history: [userTurn],
+      constraintHistory: [userTurn, interrupted, correction],
+    });
+    const withoutCorrection = buildDeterministicPreviewReply({ prompt, score: 4, history: [userTurn] });
+    expect(withCorrection.recommendations).not.toEqual(withoutCorrection.recommendations);
+  });
+
   it('4a. Clear Saved Browser Data in the preview clears real saved data and signals other tabs', async () => {
     const user = userEvent.setup();
     vi.stubGlobal('fetch', vi.fn());

@@ -11,6 +11,7 @@ import {
   extractCurrentFatigueScore,
   getSwapExclusions,
   isCatalogueRequest,
+  isSafetyConcern,
   isTopicPivotToPlainChat,
 } from '../utils/athenaTurnIntent';
 
@@ -143,6 +144,12 @@ export const useAthenaAssistant = ({
   } = session;
 
   const isScoreFresh = fatigueState.score !== null && isFatigueScoreFresh(fatigueState.recordedAt);
+  /**
+   * Freshness re-checked at the moment of an action, not at the last render:
+   * a draft started at 23:50 and sent at 00:10 must not carry yesterday's score.
+   */
+  const freshScoreNow = (): number | null =>
+    fatigueState.score !== null && isFatigueScoreFresh(fatigueState.recordedAt) ? fatigueState.score : null;
   const staleLabel =
     fatigueState.score !== null && !isScoreFresh
       ? describeFatigueScoreAge(fatigueState.score, fatigueState.recordedAt)
@@ -273,21 +280,39 @@ export const useAthenaAssistant = ({
       const userMessage: AthenaTurnMessage = { id: userTurnId, role: 'user', content: text };
       const completed = messages.filter((message) => !message.isStreaming);
       const cancerType = resolveCancerType(text);
-      const freshScore = isScoreFresh ? fatigueState.score : null;
+      const freshScore = freshScoreNow();
 
       setHasStartedConversation(true);
       setInput('');
+
+      // A possible safety concern ("chest pain and trouble breathing") always
+      // goes straight to Athena as ordinary chat: it is never held behind a
+      // check-in, never parsed as a score and never answered with cards.
+      if (isSafetyConcern(text)) {
+        void streamReply({
+          baseMessages: completed,
+          appendUserMessage: userMessage,
+          retryRequest: { userTurnId, requestContent: text, intentText: text, suppressRecommendations: true },
+          turnScore: freshScore,
+          cancerType,
+        });
+        return;
+      }
 
       // --- A catalogue request is waiting for a fatigue score -------------
       if (pendingRequest) {
         if (isTopicPivotToPlainChat(text)) {
           // "Forget food, I just want to talk": drop the held request and chat.
+          // An explicit score in the same message ("My fatigue is 7. Forget
+          // food…") is still an intentional check-in.
           setPendingRequest(null);
+          const pivotScore = extractCurrentFatigueScore(text, { awaitingScore: false });
+          if (pivotScore !== null) recordCheckInOnce(`turn:${userTurnId}`, pivotScore);
           void streamReply({
             baseMessages: clearFatiguePrompts(completed),
             appendUserMessage: userMessage,
             retryRequest: { userTurnId, requestContent: text, intentText: text, suppressRecommendations: true },
-            turnScore: freshScore,
+            turnScore: pivotScore ?? freshScore,
             cancerType,
           });
           return;
@@ -337,8 +362,8 @@ export const useAthenaAssistant = ({
         // Hold the request and ask once. No network call until it resolves.
         setPendingRequest({ turnId: userTurnId, originalPrompt: text });
         const prompt =
-          fatigueState.score !== null && staleLabel
-            ? `${staleLabel}. Would you like to keep ${fatigueState.score}/10 for today, pick a new 0–10 score, or skip and browse?`
+          fatigueState.score !== null
+            ? `${describeFatigueScoreAge(fatigueState.score, fatigueState.recordedAt)}. Would you like to keep ${fatigueState.score}/10 for today, pick a new 0–10 score, or skip and browse?`
             : 'Before I pull options from the catalogue, how is your fatigue today on a 0–10 scale (0 = no fatigue, 10 = worst fatigue)? Tap a number, reply in your message, or skip and browse.';
         setMessages([
           ...clearFatiguePrompts(completed),
@@ -378,7 +403,7 @@ export const useAthenaAssistant = ({
   const selectScore = useCallback(
     (score: number) => {
       const previousScore = fatigueState.score;
-      const changed = previousScore !== score || !isScoreFresh;
+      const changed = previousScore !== score || freshScoreNow() === null;
       // Re-tapping today's current score is not a new check-in.
       if (!changed && !pendingRequest) return;
 
@@ -430,7 +455,7 @@ export const useAthenaAssistant = ({
         setMessages(baseMessages);
       } else if (hasStartedConversation && changed) {
         const acknowledgement =
-          previousScore !== null && isScoreFresh
+          previousScore !== null && freshScoreNow() !== null
             ? `Got it — your fatigue is now ${score}/10 (${bandWord(score)}). New suggestions will use this; earlier cards keep their original score.`
             : `Thanks — I've noted your fatigue at ${score}/10 (${bandWord(score)}) for today.`;
         setMessages([
@@ -479,23 +504,29 @@ export const useAthenaAssistant = ({
     ]);
   }, [hasStartedConversation, nextId, pendingRequest, setMessages, setPendingRequest]);
 
+  /**
+   * Only the latest real turn can be retried. Local notes after it (a score
+   * acknowledgement) do not hide its Retry.
+   */
+  const latestRetryable = useCallback((): AthenaTurnMessage | null => {
+    const latest = [...messages].reverse().find((message) => !message.localOnly);
+    return latest?.isInterrupted && latest.retryRequest ? latest : null;
+  }, [messages]);
+
   const canRetry = useCallback(
-    (messageId: string) => {
-      const last = messages[messages.length - 1];
-      return Boolean(last && last.id === messageId && last.isInterrupted && last.retryRequest && !isLoading);
-    },
-    [isLoading, messages],
+    (messageId: string) => !isLoading && latestRetryable()?.id === messageId,
+    [isLoading, latestRetryable],
   );
 
   const retryTurn = useCallback(
     (messageId: string) => {
       if (!canRetry(messageId)) return;
-      const target = messages[messages.length - 1];
+      const target = latestRetryable()!;
       const retryRequest = target.retryRequest!;
-      const withoutTarget = messages.slice(0, -1);
+      const withoutTarget = messages.filter((message) => message.id !== target.id);
       const needsScore =
         !retryRequest.suppressRecommendations && isCatalogueRequest(retryRequest.intentText, withoutTarget);
-      const freshScore = isScoreFresh ? fatigueState.score : null;
+      const freshScore = freshScoreNow();
 
       if (needsScore && freshScore === null) {
         setPendingRequest({ turnId: retryRequest.userTurnId, originalPrompt: retryRequest.requestContent });

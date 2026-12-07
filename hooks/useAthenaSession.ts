@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
 import type { ChatMessage } from '../types';
 import type { FatigueZone } from '../utils/fatigueScore';
+import { getSavedDataClearedAt } from './useFatigueState';
 
 /**
  * Tab-scoped recovery snapshot of the active conversation.
@@ -81,6 +82,8 @@ export interface AthenaSessionState {
 
 interface RecoverySnapshot {
   version: number;
+  /** When this snapshot was written; a later saved-data clear invalidates it. */
+  savedAt?: number;
   messages: AthenaTurnMessage[];
   input: string;
   pendingRequest: PendingAthenaRequest | null;
@@ -139,13 +142,33 @@ const toRecoverableMessages = (messages: readonly AthenaTurnMessage[]): AthenaTu
     ];
   });
 
+/**
+ * Keeps the last messages within the cap, but never trims away a held request
+ * or the messages sent after it: their restrictions ("no dairy") must still
+ * travel with the request when it resolves after a reload.
+ */
+export const trimForRecovery = (
+  messages: AthenaTurnMessage[],
+  pendingRequest: PendingAthenaRequest | null,
+): AthenaTurnMessage[] => {
+  const start = Math.max(0, messages.length - MAX_RECOVERED_MESSAGES);
+  const heldIndex = pendingRequest ? messages.findIndex((message) => message.id === pendingRequest.turnId) : -1;
+  return messages.slice(heldIndex >= 0 ? Math.min(start, heldIndex) : start);
+};
+
 const loadRecoverySnapshot = (): RecoverySnapshot | null => {
   if (!canUseSessionStorage()) return null;
   try {
     const raw = window.sessionStorage.getItem(ATHENA_SESSION_RECOVERY_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<RecoverySnapshot>;
-    if (parsed?.version !== RECOVERY_VERSION || !Array.isArray(parsed.messages)) {
+    // A clear in another tab while this one was discarded must still win.
+    const clearedAt = getSavedDataClearedAt();
+    if (
+      parsed?.version !== RECOVERY_VERSION ||
+      !Array.isArray(parsed.messages) ||
+      (clearedAt > 0 && !(typeof parsed.savedAt === 'number' && parsed.savedAt > clearedAt))
+    ) {
       clearAthenaSessionRecovery();
       return null;
     }
@@ -290,7 +313,8 @@ export const useAthenaSession = (): AthenaSessionState => {
     }
     saveRecoverySnapshot({
       version: RECOVERY_VERSION,
-      messages: toRecoverableMessages(messages).slice(-MAX_RECOVERED_MESSAGES),
+      savedAt: Date.now(),
+      messages: trimForRecovery(toRecoverableMessages(messages), pendingRequest),
       input,
       pendingRequest,
       hasStartedConversation,

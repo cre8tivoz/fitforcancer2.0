@@ -101,7 +101,9 @@ iOS Safari and installed home-screen apps can evict a backgrounded tab (for exam
 - contents: the transcript (capped at the last 80 messages and about 250 KB), the unsent draft and the conversation-started flag;
 - `sessionStorage` is per tab and is discarded by the browser when the tab closes; it is never shared with other tabs;
 - on restore, a trailing unanswered user message gets an "interrupted" reply with Retry, and the page shows a short "Restored this conversation" notice;
-- `reset`, `clearSavedData` and cross-tab clear signals wipe it immediately alongside memory (`clearAthenaSessionRecovery()`).
+- `reset`, `clearSavedData` and cross-tab clear signals wipe it immediately alongside memory (`clearAthenaSessionRecovery()`);
+- each snapshot records when it was saved, and Clear Saved Browser Data stores a clear timestamp (`fit-for-cancer-saved-data-cleared-at`, no health data) in `localStorage`. A tab the browser discarded before a clear discards its older snapshot when it reloads;
+- a held request and every message after it are never trimmed out by the 80-message cap, so its restrictions survive a reload.
 
 ### What is deliberately not persisted
 
@@ -131,10 +133,13 @@ Clear Saved Browser Data calls `broadcastSavedDataClear()`, which writes and imm
 
 Each saved score carries a `recordedAt` timestamp (`fit-for-cancer-fatigue-recorded-at`). A score is **fresh** if it was recorded within the last 12 hours or on the same local day. Older scores are **stale**, scores with no timestamp (saved before this change) are **unconfirmed**, and timestamps more than 5 minutes in the future count as stale.
 
+- A possible safety concern (new chest pain, trouble breathing, fainting, fever, bleeding…) always goes straight to Athena as ordinary chat: never held behind a check-in, never parsed as a score, never answered with cards.
+- Freshness is re-checked when a message is sent, not only when the page last rendered.
+- Score, zone and timestamp are always read from the same storage area, so an old untimestamped score never borrows a newer timestamp.
 - A food or movement request without a fresh score is held behind a one-time check-in prompt (0–10 buttons, "Confirm N/10" for a stale score, or Skip). No network call is made until it resolves.
 - The person can answer by tapping, or in free text ("About a 7, and no dairy" records 7/10 and sends the original request plus the restriction once). A topic pivot ("Forget food, I just want to talk") drops the held request and the reply shows zero cards.
 - Skip keeps an old score stale; it never becomes today's score.
-- Only intentional check-ins write. `utils/athenaTurnIntent.ts` rejects historical, hypothetical and quantity numbers ("I was 8/10 yesterday", "3 appointments"). Opening `/assistant` never records a check-in.
+- Only intentional check-ins write. `utils/athenaTurnIntent.ts` rejects historical, hypothetical and quantity numbers ("I was 8/10 yesterday", "3 appointments"), decimals ("7.5/10"), and ratings of something else ("my pain is 8/10", "the soup is 8/10"). Messages sent while a request is held travel with it when it resolves. Opening `/assistant` never records a check-in.
 - The Energy Bank popover and the chat chips share one `recordFatigueCheckIn` path in `App.tsx`. Writes are keyed per turn (`turn:<id>`, `pending:<id>`), so retries never duplicate an Energy Bank entry.
 
 ## Swap exclusions

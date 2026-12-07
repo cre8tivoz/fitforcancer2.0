@@ -50,8 +50,25 @@ const parseRecordedAt = (value: string | null): number | null => {
  */
 export const SAVED_DATA_CLEAR_SIGNAL_KEY = 'fit-for-cancer-clear-signal';
 
+/**
+ * When saved data was last cleared (a timestamp only, no health data). It
+ * survives so a tab the browser discarded before the clear cannot later
+ * restore an older tab-scoped recovery snapshot.
+ */
+export const SAVED_DATA_CLEARED_AT_STORAGE_KEY = 'fit-for-cancer-saved-data-cleared-at';
+
+export const getSavedDataClearedAt = (): number => {
+  try {
+    const value = Number(window.localStorage.getItem(SAVED_DATA_CLEARED_AT_STORAGE_KEY));
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  } catch {
+    return 0;
+  }
+};
+
 export const broadcastSavedDataClear = (): void => {
   try {
+    window.localStorage.setItem(SAVED_DATA_CLEARED_AT_STORAGE_KEY, String(Date.now()));
     window.localStorage.setItem(SAVED_DATA_CLEAR_SIGNAL_KEY, String(Date.now()));
     window.localStorage.removeItem(SAVED_DATA_CLEAR_SIGNAL_KEY);
   } catch {
@@ -75,19 +92,17 @@ export function useFatigueState() {
   // Without this guard, a newly opened tab renders the initial null state and
   // can briefly remove another tab's saved fatigue keys before hydration wins.
   useEffect(() => {
-    const storedScore =
-      window.sessionStorage.getItem(FATIGUE_STORAGE_KEY) ||
-      window.localStorage.getItem(FATIGUE_STORAGE_KEY);
-    const storedZone =
-      window.sessionStorage.getItem(FATIGUE_ZONE_STORAGE_KEY) ||
-      window.localStorage.getItem(FATIGUE_ZONE_STORAGE_KEY);
+    // Score, zone and timestamp come from the same store: an old untimestamped
+    // score in this tab must never borrow another tab's newer timestamp.
+    const scoreStore = window.sessionStorage.getItem(FATIGUE_STORAGE_KEY)
+      ? window.sessionStorage
+      : window.localStorage;
+    const storedScore = scoreStore.getItem(FATIGUE_STORAGE_KEY);
+    const storedZone = scoreStore.getItem(FATIGUE_ZONE_STORAGE_KEY);
     const hasLoggedCheckIn =
       window.sessionStorage.getItem(DAILY_CHECKIN_STORAGE_KEY) === 'true' ||
       window.localStorage.getItem(DAILY_CHECKIN_STORAGE_KEY) === 'true';
-    const storedRecordedAt = parseRecordedAt(
-      window.sessionStorage.getItem(FATIGUE_RECORDED_AT_STORAGE_KEY) ||
-      window.localStorage.getItem(FATIGUE_RECORDED_AT_STORAGE_KEY),
-    );
+    const storedRecordedAt = parseRecordedAt(scoreStore.getItem(FATIGUE_RECORDED_AT_STORAGE_KEY));
     const storedContext = loadPatientContext();
 
     const hydratedScore = storedScore != null && !Number.isNaN(Number(storedScore)) ? Number(storedScore) : null;

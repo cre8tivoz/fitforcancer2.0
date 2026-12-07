@@ -205,7 +205,7 @@ describe('Athena session continuity on /assistant', () => {
     const snapshot = JSON.parse(window.sessionStorage.getItem(ATHENA_SESSION_RECOVERY_KEY) ?? '{}');
     expect(snapshot.input).toBe('half-typed thought');
     // Never written to localStorage.
-    expect(Object.keys(window.localStorage)).not.toContain(ATHENA_SESSION_RECOVERY_KEY);
+    expect(window.localStorage.getItem(ATHENA_SESSION_RECOVERY_KEY)).toBeNull();
 
     // Simulate iOS discarding and reloading the tab mid-reply.
     cleanup();

@@ -5,10 +5,12 @@ import { MemoryRouter } from 'react-router-dom';
 
 import App from '../App';
 import {
+  broadcastSavedDataClear,
   FATIGUE_RECORDED_AT_STORAGE_KEY,
   FATIGUE_STORAGE_KEY,
   FATIGUE_ZONE_STORAGE_KEY,
 } from '../hooks/useFatigueState';
+import { ATHENA_SESSION_RECOVERY_KEY, trimForRecovery } from '../hooks/useAthenaSession';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -40,10 +42,18 @@ const checkInFromBank = async (user: User, score: number) => {
 const energyHistory = () => JSON.parse(window.localStorage.getItem('energy_history') || '[]');
 const requestBody = (fetchMock: ReturnType<typeof vi.fn>, call = 0) => JSON.parse(fetchMock.mock.calls[call][1].body);
 
-const seedStaleScore = (score: number, hoursAgo = 30) => {
+/** 11:00 yesterday (local time): always stale and always labelled "yesterday", whatever the hour now. */
+const yesterdayMorning = () => {
+  const date = new Date();
+  date.setDate(date.getDate() - 1);
+  date.setHours(11, 0, 0, 0);
+  return date.getTime();
+};
+
+const seedStaleScore = (score: number) => {
   window.localStorage.setItem(FATIGUE_STORAGE_KEY, String(score));
   window.localStorage.setItem(FATIGUE_ZONE_STORAGE_KEY, score >= 7 ? '🔴 Red' : score >= 4 ? '🟡 Yellow' : '🟢 Green');
-  window.localStorage.setItem(FATIGUE_RECORDED_AT_STORAGE_KEY, String(Date.now() - hoursAgo * 60 * 60 * 1000));
+  window.localStorage.setItem(FATIGUE_RECORDED_AT_STORAGE_KEY, String(yesterdayMorning()));
 };
 
 afterEach(() => {
@@ -174,6 +184,116 @@ describe('Stage 2 /assistant working slice', () => {
     expect(body.history[body.history.length - 1].content).toBe('One gentle movement please');
     expect(await screen.findByText('Here is a gentle option.')).toBeInTheDocument();
     expect(energyHistory()).toHaveLength(1);
+  });
+
+  it('sends a safety question straight to Athena, never behind the fatigue check-in', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(FATIGUE_STORAGE_KEY, '4');
+    const fetchMock = vi.fn().mockResolvedValue(jsonReply('Please contact your treating team now.', [{ kind: 'movement', id: '16' }]));
+    vi.stubGlobal('fetch', fetchMock);
+    renderAssistant();
+
+    await send(user, 'I have chest pain and trouble breathing. What should I do?');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText(/contact your treating team/i)).toBeInTheDocument();
+    expect(screen.queryByText(/how is your fatigue today/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /view movement/i })).not.toBeInTheDocument();
+  });
+
+  it('records an explicit score said alongside a topic pivot', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue(jsonReply('Of course, let us talk.'));
+    vi.stubGlobal('fetch', fetchMock);
+    renderAssistant();
+
+    await send(user, 'Something to eat please');
+    await send(user, 'My fatigue is 7. Forget food, I just want to talk');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(requestBody(fetchMock).context.fatigueScore).toBe(7);
+    expect(energyHistory()).toHaveLength(1);
+    expect(await screen.findByText('Of course, let us talk.')).toBeInTheDocument();
+  });
+
+  it('keeps Retry available after a score acknowledgement follows a failed reply', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockResolvedValueOnce(jsonReply('Back again — here is a gentle idea.'));
+    vi.stubGlobal('fetch', fetchMock);
+    renderAssistant();
+    await checkInFromBank(user, 6);
+
+    await send(user, 'Tell me about pacing');
+    expect(await screen.findByRole('button', { name: /retry/i })).toBeInTheDocument();
+    await checkInFromBank(user, 3);
+    expect(screen.getByText(/your fatigue is now 3\/10/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /retry/i }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(requestBody(fetchMock, 1).context.fatigueScore).toBe(3);
+    expect(await screen.findByText(/here is a gentle idea/i)).toBeInTheDocument();
+    expect(screen.getByText(/your fatigue is now 3\/10/i)).toBeInTheDocument();
+  });
+
+  it('does not restore a recovery snapshot saved before a clear in another tab', () => {
+    window.sessionStorage.setItem(
+      ATHENA_SESSION_RECOVERY_KEY,
+      JSON.stringify({
+        version: 1,
+        savedAt: Date.now() - 60_000,
+        messages: [{ id: 'u1', role: 'user', content: 'A private message from before the clear' }],
+        input: '',
+        pendingRequest: null,
+        hasStartedConversation: true,
+        recordedCheckInKeys: [],
+      }),
+    );
+    broadcastSavedDataClear();
+    renderAssistant();
+    expect(screen.queryByText('A private message from before the clear')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /hello — i’m athena/i })).toBeInTheDocument();
+    expect(window.sessionStorage.getItem(ATHENA_SESSION_RECOVERY_KEY)).toBeNull();
+  });
+
+  it('never pairs an old untimestamped score with another tab’s newer timestamp', async () => {
+    window.sessionStorage.setItem(FATIGUE_STORAGE_KEY, '8');
+    window.localStorage.setItem(FATIGUE_STORAGE_KEY, '3');
+    window.localStorage.setItem(FATIGUE_RECORDED_AT_STORAGE_KEY, String(Date.now()));
+    renderAssistant();
+    expect(await screen.findByText('Previously recorded · 8/10')).toBeInTheDocument();
+  });
+
+  it('closes an open detail sheet when the fatigue score changes', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonReply('An idea.', [{ kind: 'recipe', id: '12' }])));
+    renderAssistant();
+    await checkInFromBank(user, 3);
+    await send(user, 'Something to eat please');
+    await user.click(await screen.findByRole('button', { name: /view recipe/i }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+
+    // Change the score while the sheet is open (the header sits behind the modal).
+    fireEvent.click(screen.getByRole('button', { name: /^Energy Bank/, hidden: true }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Set fatigue score to 7', hidden: true }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    // The conversation is still there; only the sheet closed.
+    expect(screen.getByText('An idea.')).toBeInTheDocument();
+  });
+
+  it('never trims a held request or its later restrictions out of the recovery snapshot', () => {
+    const held = { id: 'held', role: 'user' as const, content: 'A recipe please' };
+    const chat = Array.from({ length: 90 }, (_, index) => ({
+      id: `m${index}`,
+      role: (index % 2 ? 'model' : 'user') as 'user' | 'model',
+      content: index === 1 ? 'No dairy, I am allergic to milk' : `message ${index}`,
+    }));
+    const trimmed = trimForRecovery([held, ...chat], { turnId: 'held', originalPrompt: 'A recipe please' });
+    expect(trimmed[0]).toBe(held);
+    expect(trimmed.map((message) => message.content)).toContain('No dairy, I am allergic to milk');
+    // Without a held request the normal cap applies.
+    expect(trimForRecovery([held, ...chat], null)).toHaveLength(80);
   });
 
   it('offers a one-tap confirmation for a stale score and keeps it stale when the person skips', async () => {

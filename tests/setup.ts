@@ -1,12 +1,11 @@
 import { vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
-// vitest 4.x + happy-dom 20.x ships a broken window.localStorage that
-// is a bare object with no Storage prototype methods. Polyfill it with
-// a proper in-memory implementation so the test environment works.
+// Provide a predictable in-memory Storage implementation without assigning
+// through happy-dom's read-only localStorage accessor.
 if (typeof window !== "undefined") {
   const store = new Map<string, string>();
-  window.localStorage = {
+  const localStorageMock = {
     getItem: (key: string): string | null => store.get(key) ?? null,
     setItem: (key: string, value: string): void => {
       store.set(key, value);
@@ -22,6 +21,11 @@ if (typeof window !== "undefined") {
     },
     key: (index: number): string | null => Array.from(store.keys())[index] ?? null,
   };
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    writable: true,
+    value: localStorageMock,
+  });
 }
 
 // ─── Browser API mocks for component tests ─────────────────

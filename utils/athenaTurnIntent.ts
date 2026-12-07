@@ -70,7 +70,10 @@ const firstAcceptedMatch = (text: string, pattern: RegExp): number | null => {
 const OTHER_RATED_THING = String.raw`\b(?:pain|ache|aches|nausea|nauseous|sick|anxiety|anxious|stress|stressed|mood|sleep|appetite|hunger|breath(?:lessness)?|soreness|sore|headache|discomfort|worry|worried|depression|low\s+mood|soup|meal|food|recipe|movie|film|book|show|day|week|effort|workout|walk|class)\b`;
 
 const ratesSomethingElse = (text: string): boolean =>
-  new RegExp(String.raw`${OTHER_RATED_THING}[^.!?,;]{0,20}?(?:\b(?:is|was|at|about|around|of|feels?|sits\s+at)\b|[:=–-])?\s*(?:a\s+|an\s+)?${NUMBER}${OUT_OF_TEN}`, 'i').test(text);
+  new RegExp(String.raw`${OTHER_RATED_THING}[^.!?,;]{0,20}?(?:\b(?:is|was|at|about|around|of|feels?|sits\s+at)\b|[:=–-])?\s*(?:a\s+|an\s+)?${NUMBER}${OUT_OF_TEN}`, 'i').test(text) ||
+  // A bare number straight after another symptom or item ("my pain is about
+  // 8", "nausea: 6") rates that thing too.
+  new RegExp(String.raw`${OTHER_RATED_THING}(?:\s+(?:is|was|at|feels?|sits\s+at|level|score))?(?:\s*[:=–-])?\s+(?:(?:about|around|roughly|maybe|probably|like|a|an|at)\s+)*${NUMBER}\b`, 'i').test(text);
 
 // After "N/10" in ordinary chat, only time words, hedges or the end of the
 // clause may follow. "I'm a 2/10 cook" rates something else.

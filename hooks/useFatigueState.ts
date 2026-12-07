@@ -66,13 +66,23 @@ export const getSavedDataClearedAt = (): number => {
   }
 };
 
-export const broadcastSavedDataClear = (): void => {
+/**
+ * Tells other tabs that saved data was cleared. Returns false when the
+ * persistent clear marker could not be written: a tab the browser has put to
+ * sleep may then restore its own pre-clear conversation, so the caller tells
+ * the person to close other tabs.
+ */
+export const broadcastSavedDataClear = (): boolean => {
   // Each step is attempted on its own: a failed marker write must not stop
   // live tabs from hearing the clear signal, and vice versa.
+  let markerSaved = true;
   try {
-    window.localStorage.setItem(SAVED_DATA_CLEARED_AT_STORAGE_KEY, String(Date.now()));
+    const clearedAt = String(Date.now());
+    window.localStorage.setItem(SAVED_DATA_CLEARED_AT_STORAGE_KEY, clearedAt);
+    markerSaved = window.localStorage.getItem(SAVED_DATA_CLEARED_AT_STORAGE_KEY) === clearedAt;
   } catch {
     // Storage may be unavailable (private mode); this tab still clears itself.
+    markerSaved = false;
   }
   try {
     window.localStorage.setItem(SAVED_DATA_CLEAR_SIGNAL_KEY, String(Date.now()));
@@ -84,6 +94,7 @@ export const broadcastSavedDataClear = (): void => {
   } catch {
     // As above.
   }
+  return markerSaved;
 };
 
 /** True for a cross-tab `storage` event meaning "saved data was cleared". */

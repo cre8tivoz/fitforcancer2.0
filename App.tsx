@@ -227,7 +227,8 @@ const App: React.FC = () => {
     setEnergyHistoryRefreshKey((current) => current + 1);
   }, [setFatigueState]);
 
-  const clearSavedData = useCallback(() => {
+  /** Returns false when other tabs could not all be told to clear. */
+  const clearSavedData = useCallback((): boolean => {
     // Cancel any streaming reply first so nothing lands after the clear.
     resetAthenaSession();
     clearAthenaSessionRecovery();
@@ -239,13 +240,14 @@ const App: React.FC = () => {
       window.localStorage.removeItem(key);
       window.sessionStorage.removeItem(key);
     });
-    broadcastSavedDataClear();
+    const reachedEveryTab = broadcastSavedDataClear();
 
     setFatigueState(EMPTY_FATIGUE_STATE);
     clearStage1Preview();
     setExerciseZoneFilter(null);
     setRecipeZoneFilter(null);
     setEnergyHistoryRefreshKey((current) => current + 1);
+    return reachedEveryTab;
   }, [clearStage1Preview, resetAthenaSession, setFatigueState]);
 
   return (

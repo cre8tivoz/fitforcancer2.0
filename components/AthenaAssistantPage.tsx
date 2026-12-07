@@ -64,7 +64,8 @@ export interface AthenaAssistantPageProps {
   fatigueState: FatigueState;
   setFatigueState: React.Dispatch<React.SetStateAction<FatigueState>>;
   recordFatigueCheckIn: (score: number) => void;
-  onClearSavedData: () => void;
+  /** Returns false when other tabs could not all be told to clear. */
+  onClearSavedData: () => boolean | void;
 }
 
 const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
@@ -89,6 +90,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
   const [inlinePicker, setInlinePicker] = useState(false);
   const [welcomeCheckInSkipped, setWelcomeCheckInSkipped] = useState(false);
   const [activeDetailRef, setActiveDetailRef] = useState<AthenaRecommendationRef | null>(null);
+  const [clearIncomplete, setClearIncomplete] = useState(false);
   const [detailInvoker, setDetailInvoker] = useState<HTMLElement | null>(null);
 
   // This route renders outside the old Layout, so it reports its own page view.
@@ -146,7 +148,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
     setActiveDetailRef(null);
     setInlinePicker(false);
     setWelcomeCheckInSkipped(false);
-    onClearSavedData();
+    setClearIncomplete(onClearSavedData() === false);
   };
 
   const handleStartNewConversation = () => {
@@ -187,6 +189,11 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
       />
 
       <main className="flex min-h-0 flex-1 flex-col">
+        {clearIncomplete && (
+          <p className="mx-4 mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">
+            Cleared in this tab. Your browser blocked part of the clear, so close any other open Fit for Cancer tabs to finish clearing them.
+          </p>
+        )}
         <Conversation bottomThreshold={200} viewportRef={logViewportRef} className="bg-transparent">
           <div className="grid min-h-full">
             {showWelcome ? (

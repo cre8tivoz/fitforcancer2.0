@@ -359,6 +359,32 @@ describe('Stage 2 /assistant working slice', () => {
     setItem.mockRestore();
   });
 
+  it('reports a partial clear when the browser blocks the clear marker', () => {
+    const realSetItem = window.localStorage.setItem.bind(window.localStorage);
+    const setItem = vi.spyOn(window.localStorage, 'setItem').mockImplementation((key: string, value: string) => {
+      if (key === SAVED_DATA_CLEARED_AT_STORAGE_KEY) throw new Error('blocked');
+      realSetItem(key, value);
+    });
+    expect(broadcastSavedDataClear()).toBe(false);
+    setItem.mockRestore();
+    expect(broadcastSavedDataClear()).toBe(true);
+  });
+
+  it('tells the person to close other tabs when a clear could not reach them', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(FATIGUE_STORAGE_KEY, '4');
+    renderAssistant();
+    const realSetItem = window.localStorage.setItem.bind(window.localStorage);
+    vi.spyOn(window.localStorage, 'setItem').mockImplementation((key: string, value: string) => {
+      if (key === SAVED_DATA_CLEARED_AT_STORAGE_KEY) throw new Error('blocked');
+      realSetItem(key, value);
+    });
+    await user.click(screen.getByRole('button', { name: 'Open Fit for Cancer menu' }));
+    await user.click(screen.getByRole('menuitem', { name: /clear saved browser data/i }));
+    await user.click(screen.getByRole('button', { name: /^clear data$/i }));
+    expect(await screen.findByText(/close any other open fit for cancer tabs/i)).toBeInTheDocument();
+  });
+
   it('offers a one-tap confirmation for a stale score and keeps it stale when the person skips', async () => {
     const user = userEvent.setup();
     seedStaleScore(7);

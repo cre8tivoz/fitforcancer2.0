@@ -144,6 +144,8 @@ describe('review hardening', () => {
     'My pain is 8/10',
     'My pain is 8 of 10',
     'My pain is eight out of ten',
+    'My pain is about 8',
+    'nausea: 6',
     'nausea 6/10 today',
     'the soup is 8/10',
   ])(
@@ -155,6 +157,9 @@ describe('review hardening', () => {
 
   it('still accepts a fatigue statement next to another rating', () => {
     expect(extractCurrentFatigueScore('My fatigue is 6, pain is 8/10', awaiting)).toBe(6);
+    expect(extractCurrentFatigueScore('My fatigue is 6, my pain is about 8', awaiting)).toBe(6);
+    expect(extractCurrentFatigueScore('7', awaiting)).toBe(7);
+    expect(extractCurrentFatigueScore('About a 7, and no dairy', awaiting)).toBe(7);
   });
 
   it.each(["I'm tired of cooking, but that soup is 8/10", "I'm fine, the walk was hard, effort 2/10"])(

@@ -75,15 +75,17 @@ const CollapsibleCard: React.FC<{
 };
 
 interface ResourcesProps {
-  onClearSavedData: () => void;
+  /** Returns false when other tabs could not all be told to clear. */
+  onClearSavedData: () => boolean | void;
 }
 
 const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
   const location = useLocation();
   const [hasClearedSavedData, setHasClearedSavedData] = useState(false);
+  const [clearIncomplete, setClearIncomplete] = useState(false);
 
   const handleClearSavedData = () => {
-    onClearSavedData();
+    setClearIncomplete(onClearSavedData() === false);
     setHasClearedSavedData(true);
   };
 
@@ -550,7 +552,9 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-xs leading-relaxed text-slate-500" aria-live="polite">
                   {hasClearedSavedData
-                    ? 'Saved browser data cleared.'
+                    ? clearIncomplete
+                      ? 'Cleared in this tab. Your browser blocked part of the clear, so close any other open Fit for Cancer tabs to finish clearing them.'
+                      : 'Saved browser data cleared.'
                     : 'Clear your saved fatigue score and zone, cancer-type context, daily check-in flag, and Energy Bank history from this browser.'}
                 </p>
                 <button

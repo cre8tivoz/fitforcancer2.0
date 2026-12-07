@@ -61,10 +61,8 @@ export default defineConfig(() => {
               return 'markdown';
             }
 
-            if (id.includes('motion') || id.includes('framer-motion')) {
-              return 'motion';
-            }
-
+            // Let the bundler place Motion and its shared React dependencies.
+            // Forcing a Motion chunk can create a cycle with the Markdown chunk.
             if (id.includes('lucide-react')) {
               return 'icons';
             }

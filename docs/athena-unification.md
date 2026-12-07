@@ -19,11 +19,16 @@ Open **Fit for Cancer** and Athena is there. A person can talk about their day, 
 
 ### A conversation worth preserving · 27 November
 
-The project owner supplied a Gemini 3.6 Flash request containing the preceding conversation. The person chose “Just a chat”, asked what Athena could do, then used the space to vent about the difference between how well they looked and how they felt. Athena answered in ordinary Australian language and stayed with what was bothering them. The person continued. This is a complete use case for the product even when nobody opens a card. The export stops at the next user message. It contains no subsequent reply or evidence about what the screen displayed.
+The three overlapping Gemini 3.6 Flash records document one conversation. After selecting fatigue 3/10 and choosing “Just a chat”, the tester talked about how frustrating it felt when people assumed they were well. Athena listened. When the tester asked for words they could use in response, Athena offered three short options in different tones. The tester explicitly said they were helpful and might try them. This is an observed outcome for one person. The records show the dialogue; they do not show the phone interface.
 
-Two design decisions follow. First, a fatigue score describes one part of someone’s day. A low score can sit alongside considerable frustration. Avoid greeting someone with an assumption that they feel well. Second, keep “What can you help with?” available on demand. In this exchange Athena gave five categories when asked. Try a shorter orientation on the phone and see whether people can still discover treatment questions, practical help and plain conversation. Once someone starts talking, clear the starter choices from the reading area.
+| Moment | Design implication |
+|---|---|
+| A low fatigue score and a difficult day coexisted. The person asked what Athena could do, then chose to vent. | Let users skip the score and chat immediately. Offer a short orientation on request. Clear starter choices once the person is talking. |
+| Listening turned into practical help when the person asked for words to say. | Keep this within ordinary chat. Offer a few short lines that sound natural to say aloud. Leave the choice of tone with the person. Review any suggested line that introduces a medical claim or implies the speaker can control another person’s reaction. |
+| After the tester said the suggestions helped and thanked Athena, she asked about their plans. The tester then said they were leaving. | Let thanks stand as a possible ending. A brief acknowledgement can close a useful exchange. Keep the composer available for anyone who chooses to continue. |
+| After saying goodbye, the tester came back with one last question about Athena’s name. Athena answered it. | Keep “Athena” visible in the conversation header with Fit for Cancer as the product name. Test whether a newcomer can identify both after scrolling. The question is a reason to test discoverability; it does not establish what was visible. |
 
-**Acceptance journey:** start with a low fatigue score, choose chat, ask what Athena can help with, then vent about an upsetting remark. Check that Athena follows the change of subject, that no catalogue cards or repeated check-in interrupt the exchange, and that the next user turn can be sent normally. Run a second version that skips the score entirely. Assess the voice and the interface together.
+**Acceptance journey.** Enter with a low score, vent, ask for a sentence to use, thank Athena, then come back for one last question. Check that Athena follows each change without a fresh check-in, a catalogue suggestion or a new session. Verify that the suggested wording is easy to scan on a phone and that a goodbye leaves the person free to stop or type again. Repeat with the check-in skipped.
 
 ### From recommendations back to conversation · Gemini 2.5 Flash
 

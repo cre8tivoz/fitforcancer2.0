@@ -67,12 +67,22 @@ export const getSavedDataClearedAt = (): number => {
 };
 
 export const broadcastSavedDataClear = (): void => {
+  // Each step is attempted on its own: a failed marker write must not stop
+  // live tabs from hearing the clear signal, and vice versa.
   try {
     window.localStorage.setItem(SAVED_DATA_CLEARED_AT_STORAGE_KEY, String(Date.now()));
-    window.localStorage.setItem(SAVED_DATA_CLEAR_SIGNAL_KEY, String(Date.now()));
-    window.localStorage.removeItem(SAVED_DATA_CLEAR_SIGNAL_KEY);
   } catch {
     // Storage may be unavailable (private mode); this tab still clears itself.
+  }
+  try {
+    window.localStorage.setItem(SAVED_DATA_CLEAR_SIGNAL_KEY, String(Date.now()));
+  } catch {
+    // As above.
+  }
+  try {
+    window.localStorage.removeItem(SAVED_DATA_CLEAR_SIGNAL_KEY);
+  } catch {
+    // As above.
   }
 };
 

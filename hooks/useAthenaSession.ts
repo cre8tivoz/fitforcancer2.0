@@ -80,7 +80,7 @@ export interface AthenaSessionState {
   reset: () => void;
 }
 
-interface RecoverySnapshot {
+export interface RecoverySnapshot {
   version: number;
   /** When this snapshot was written; a later saved-data clear invalidates it. */
   savedAt?: number;
@@ -209,19 +209,35 @@ const loadRecoverySnapshot = (): RecoverySnapshot | null => {
   }
 };
 
-const saveRecoverySnapshot = (snapshot: RecoverySnapshot): void => {
-  if (!canUseSessionStorage()) return;
+const dropRecoverySnapshot = (): void => {
   try {
-    const isEmpty = snapshot.messages.length === 0 && !snapshot.input && !snapshot.pendingRequest;
-    if (isEmpty) {
-      window.sessionStorage.removeItem(ATHENA_SESSION_RECOVERY_KEY);
+    window.sessionStorage.removeItem(ATHENA_SESSION_RECOVERY_KEY);
+  } catch {
+    // Nothing more can be done; memory-only behaviour stays in place.
+  }
+};
+
+/**
+ * Saves the snapshot, or removes the previous one when this one cannot be
+ * saved (too large, quota, privacy mode). An older snapshot must never stay
+ * behind: it could restore a held request without a restriction added since.
+ */
+export const saveRecoverySnapshot = (snapshot: RecoverySnapshot): void => {
+  if (!canUseSessionStorage()) return;
+  const isEmpty = snapshot.messages.length === 0 && !snapshot.input && !snapshot.pendingRequest;
+  if (isEmpty) {
+    dropRecoverySnapshot();
+    return;
+  }
+  try {
+    const serialised = JSON.stringify(snapshot);
+    if (serialised.length > MAX_RECOVERY_BYTES) {
+      dropRecoverySnapshot();
       return;
     }
-    const serialised = JSON.stringify(snapshot);
-    if (serialised.length > MAX_RECOVERY_BYTES) return;
     window.sessionStorage.setItem(ATHENA_SESSION_RECOVERY_KEY, serialised);
   } catch {
-    // Quota or privacy-mode failures leave memory-only behaviour in place.
+    dropRecoverySnapshot();
   }
 };
 

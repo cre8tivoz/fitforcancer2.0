@@ -98,7 +98,7 @@ An aborted stream throws `AthenaStreamAbortedError`; the UI treats it as a cance
 
 iOS Safari and installed home-screen apps can evict a backgrounded tab (for example during a long screen lock while cooking). To stop that reload looking like data loss, the session keeps one **tab-scoped** snapshot in `sessionStorage` under `fit-for-cancer-athena-session` (version 1):
 
-- contents: the transcript (capped at the last 80 messages and about 250 KB), the unsent draft and the conversation-started flag;
+- contents: the transcript (capped at the last 80 messages and about 250 KB), the unsent draft and the conversation-started flag. A snapshot that cannot be saved (too large, storage full) removes the previous one rather than leaving it behind;
 - `sessionStorage` is per tab and is discarded by the browser when the tab closes; it is never shared with other tabs;
 - on restore, a trailing unanswered user message gets an "interrupted" reply with Retry, and the page shows a short "Restored this conversation" notice;
 - `reset`, `clearSavedData` and cross-tab clear signals wipe it immediately alongside memory (`clearAthenaSessionRecovery()`);

@@ -9,8 +9,10 @@ import {
   FATIGUE_RECORDED_AT_STORAGE_KEY,
   FATIGUE_STORAGE_KEY,
   FATIGUE_ZONE_STORAGE_KEY,
+  SAVED_DATA_CLEAR_SIGNAL_KEY,
+  SAVED_DATA_CLEARED_AT_STORAGE_KEY,
 } from '../hooks/useFatigueState';
-import { ATHENA_SESSION_RECOVERY_KEY, trimForRecovery } from '../hooks/useAthenaSession';
+import { ATHENA_SESSION_RECOVERY_KEY, saveRecoverySnapshot, trimForRecovery } from '../hooks/useAthenaSession';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -308,6 +310,35 @@ describe('Stage 2 /assistant working slice', () => {
     expect(trimmed.map((message) => message.content)).toContain('No dairy, I am allergic to milk');
     // Without a held request the normal cap applies.
     expect(trimForRecovery([held, ...chat], null)).toHaveLength(80);
+  });
+
+  it('removes the previous recovery snapshot when a new one is too large to save', () => {
+    const snapshot = (content: string) => ({
+      version: 1,
+      savedAt: Date.now(),
+      messages: [{ id: 'held', role: 'user' as const, content }],
+      input: '',
+      pendingRequest: { turnId: 'held', originalPrompt: 'A recipe please' },
+      hasStartedConversation: true,
+      recordedCheckInKeys: [],
+    });
+    saveRecoverySnapshot(snapshot('A recipe please'));
+    expect(window.sessionStorage.getItem(ATHENA_SESSION_RECOVERY_KEY)).not.toBeNull();
+
+    // Too big to save: the older snapshot (without the later allergy) must go.
+    saveRecoverySnapshot(snapshot(`No dairy. ${'x'.repeat(300_000)}`));
+    expect(window.sessionStorage.getItem(ATHENA_SESSION_RECOVERY_KEY)).toBeNull();
+  });
+
+  it('still sends the cross-tab clear signal when the clear marker cannot be written', () => {
+    const realSetItem = window.localStorage.setItem.bind(window.localStorage);
+    const setItem = vi.spyOn(window.localStorage, 'setItem').mockImplementation((key: string, value: string) => {
+      if (key === SAVED_DATA_CLEARED_AT_STORAGE_KEY) throw new Error('quota');
+      realSetItem(key, value);
+    });
+    broadcastSavedDataClear();
+    expect(setItem.mock.calls.some(([key]) => key === SAVED_DATA_CLEAR_SIGNAL_KEY)).toBe(true);
+    setItem.mockRestore();
   });
 
   it('offers a one-tap confirmation for a stale score and keeps it stale when the person skips', async () => {

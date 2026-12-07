@@ -202,10 +202,11 @@ export const parseCatalogueRequest = (text: string): CatalogueRequestIntent => {
 
   // "One of each" is explicit; a bare "both"/"each" counts only when the
   // message is about food or movement ("both please, a snack and a stretch"),
-  // never in "both of my parents are worried".
+  // never in "both of my parents are worried" or "...about my treatment
+  // options" (generic words like "options" are not catalogue context).
   const isEach =
     /\bone\s+of\s+each\b/.test(lower) ||
-    (/\b(?:both|each)\b/.test(lower) && /\b(?:food|eat|recipes?|meals?|snacks?|movements?|exercises?|stretch(?:es)?|activit(?:y|ies)|options?|suggestions?)\b/.test(lower));
+    (/\b(?:both|each)\b/.test(lower) && /\b(?:food|eat|recipes?|meals?|snacks?|movements?|exercises?|stretch(?:es)?|activit(?:y|ies))\b/.test(lower));
   const isSwap =
     /\b(?:another|different|something\s+else|other\s+(?:one|option|idea)|new\s+(?:one|option|idea)|already\s+(?:suggested|shown|had)|swap|instead)\b/.test(lower);
   // "Again" re-admits earlier items only when it points at one ("that one

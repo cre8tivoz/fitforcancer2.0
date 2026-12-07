@@ -170,6 +170,10 @@ describe('review hardening', () => {
   it('does not treat "both"/"each" without food or movement as a request', () => {
     expect(parseCatalogueRequest('Both of my parents are worried').wantsRecipe).toBe(false);
     expect(parseCatalogueRequest('Both of my parents are worried').wantsMovement).toBe(false);
+    const options = parseCatalogueRequest('Both my parents are worried about my treatment options');
+    expect(options.wantsMovement || options.wantsRecipe).toBe(false);
+    const snack = parseCatalogueRequest('Both please, a snack and a stretch');
+    expect(snack.wantsMovement && snack.wantsRecipe).toBe(true);
     const each = parseCatalogueRequest('One of each please');
     expect(each.wantsMovement && each.wantsRecipe).toBe(true);
   });

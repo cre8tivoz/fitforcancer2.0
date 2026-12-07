@@ -17,7 +17,7 @@ import { AthenaRecommendationRef } from '../../types';
 import { AthenaStage1PreviewState } from '../../hooks/useAthenaStage1Preview';
 import { usePdfGenerating } from '../../hooks/usePdfGenerating';
 import { UseSpeech } from '../../hooks/useSpeech';
-import { generateCaregiverPdf } from '../../utils/caregiverPdf';
+import { openCaregiverPdfInNewTab } from '../../utils/caregiverPdf';
 import { exportConversationAsText } from '../../utils/chatExport';
 import {
   Conversation,
@@ -41,6 +41,9 @@ import AthenaCompactCard from './AthenaCompactCard';
 import { STAGE1_SCENARIOS, Stage1ScenarioId } from './athenaStage1Fixtures';
 
 const MarkdownMessage = React.lazy(() => import('../MarkdownMessage'));
+
+/** How long the bright logo-menu hint stays before fading on its own. */
+const LOGO_HINT_DURATION_MS = 10_000;
 
 const BAND_DOT_CLASS: Record<string, string> = {
   '🟢 Green': 'bg-emerald-500',
@@ -114,7 +117,7 @@ const AthenaUnifiedPreviewPage: React.FC<AthenaUnifiedPreviewPageProps> = ({ pre
   }, []);
   useEffect(() => {
     if (!showHint) return;
-    const timer = window.setTimeout(dismissHint, 8000);
+    const timer = window.setTimeout(dismissHint, LOGO_HINT_DURATION_MS);
     return () => window.clearTimeout(timer);
   }, [showHint, dismissHint]);
   const [isScorePickerOpen, setIsScorePickerOpen] = useState(false);
@@ -127,7 +130,7 @@ const AthenaUnifiedPreviewPage: React.FC<AthenaUnifiedPreviewPageProps> = ({ pre
 
   const speech = UseSpeech(appendTranscriptToDraft);
   const { generating: generatingPdf, handleGenerate: handleGeneratePdf } = usePdfGenerating({
-    onGenerate: () => generateCaregiverPdf(score),
+    onGenerate: () => openCaregiverPdfInNewTab(score),
   });
 
   const openDetail = useCallback((ref: AthenaRecommendationRef, invoker: HTMLElement) => {
@@ -261,9 +264,28 @@ const AthenaUnifiedPreviewPage: React.FC<AthenaUnifiedPreviewPageProps> = ({ pre
             </button>
 
             {showHint && (
-              <div className="athena-logo-hint absolute left-0 top-full z-40 flex w-64 items-center rounded-xl border bg-white px-3 text-xs shadow-md">
-                Tap the logo anytime for Resources, Food, Movement &amp; exports.
-                <button aria-label="Dismiss menu hint" className="min-h-11 min-w-11" onClick={dismissHint}>×</button>
+              <div
+                role="status"
+                data-testid="logo-menu-hint"
+                className="athena-logo-hint absolute left-0 top-full z-40 mt-2 w-64"
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-[13px] left-[13px] block text-base leading-none text-neon-blue drop-shadow-[0_-1px_0_rgba(26,40,33,0.15)]"
+                >
+                  ▲
+                </span>
+                <div className="flex items-center gap-1 rounded-xl bg-neon-blue pl-3 text-xs font-semibold leading-snug text-neon-dark shadow-lg ring-1 ring-neon-dark/15">
+                  <span className="py-2">Tap the logo anytime for Resources, Food, Movement &amp; exports.</span>
+                  <button
+                    type="button"
+                    aria-label="Dismiss menu hint"
+                    className="min-h-11 min-w-11 shrink-0 rounded-xl text-base font-bold text-neon-dark hover:bg-neon-dark/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-dark"
+                    onClick={dismissHint}
+                  >
+                    ×
+                  </button>
+                </div>
               </div>
             )}
             {isMoreMenuOpen && (
@@ -278,7 +300,7 @@ const AthenaUnifiedPreviewPage: React.FC<AthenaUnifiedPreviewPageProps> = ({ pre
                   ['/nutrition', 'Browse Food', ChefHat],
                   ['/exercise', 'Browse Movement', Footprints],
                 ] as const).map(([to, label, Icon]) => (
-                  <Link key={to} to={to} role="menuitem" className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm hover:bg-slate-100">
+                  <Link key={to} to={to} role="menuitem" onClick={() => setIsMoreMenuOpen(false)} className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm hover:bg-slate-100">
                     <Icon size={16} aria-hidden="true" />{label}
                   </Link>
                 ))}
@@ -670,11 +692,6 @@ const AthenaUnifiedPreviewPage: React.FC<AthenaUnifiedPreviewPageProps> = ({ pre
           </PromptInput>
 
           <div className="mt-1 flex items-center justify-between gap-2">
-            {hasStartedConversation && (
-              <Link to="/resources" className="inline-flex min-h-11 items-center text-xs text-slate-600 underline underline-offset-4">
-                Australian Resources
-              </Link>
-            )}
             <span className="hidden text-[11px] text-slate-400 sm:inline">
               Enter to send · Shift+Enter for a new line
             </span>

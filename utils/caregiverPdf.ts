@@ -595,3 +595,48 @@ export const generateCaregiverPdf = (currentFatigueScore: number | null): void =
   const filename = `FitForCancer_CaregiverSummary_${new Date().toISOString().slice(0, 10)}.pdf`;
   doc.save(filename);
 };
+
+const BLOB_URL_REVOKE_DELAY_MS = 60_000;
+
+const isAppleTouchDevice = (): boolean => {
+  if (typeof navigator === 'undefined') return false;
+  return (
+    /iP(hone|ad|od)/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+};
+
+/**
+ * Opens the carer summary in a new browser tab instead of the current one.
+ *
+ * jsPDF's `save()` clicks a same-tab `blob:` download link. iOS Safari treats
+ * that as a navigation of the current tab, which unloads the app and wipes any
+ * in-memory session (chat transcript, unsent draft, current fatigue score).
+ * Opening the blob with `target="_blank"` keeps the invoking tab alive. On
+ * iOS the `download` attribute is omitted so Safari reliably opens a new tab
+ * with its PDF viewer; elsewhere the file downloads without navigating.
+ */
+export const openCaregiverPdfInNewTab = (currentFatigueScore: number | null): void => {
+  const doc = buildCaregiverPdf(currentFatigueScore);
+  const filename = `FitForCancer_CaregiverSummary_${new Date().toISOString().slice(0, 10)}.pdf`;
+
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    doc.save(filename);
+    return;
+  }
+
+  const blob = doc.output('blob');
+  const blobUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  if (!isAppleTouchDevice()) link.download = filename;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  // Give the new tab time to finish loading the PDF before releasing it.
+  window.setTimeout(() => URL.revokeObjectURL(blobUrl), BLOB_URL_REVOKE_DELAY_MS);
+};

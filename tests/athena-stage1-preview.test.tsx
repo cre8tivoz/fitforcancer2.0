@@ -70,23 +70,99 @@ describe('ATHENA Stage 1 mobile design preview (/preview/athena)', () => {
     expect(screen.getByRole('button', { name: /set fatigue score to 8/i })).toBeInTheDocument();
   });
 
-  it('dismisses the logo hint after eight seconds and remembers the dismissal', async () => {
+  it('shows a bright lime logo hint with a pointer, closes on × or menu tap, and fades after ten seconds', async () => {
     renderPreviewRoute();
-    const dismiss = await screen.findByRole('button', { name: 'Dismiss menu hint' });
-    fireEvent.click(dismiss);
+    const hint = await screen.findByTestId('logo-menu-hint');
+    expect(hint.querySelector('.bg-neon-blue.text-neon-dark')).not.toBeNull();
+    expect(within(hint).getByText('▲')).toHaveAttribute('aria-hidden', 'true');
+
+    // × closes immediately and the dismissal is remembered for this tab
+    fireEvent.click(within(hint).getByRole('button', { name: 'Dismiss menu hint' }));
+    expect(screen.queryByTestId('logo-menu-hint')).toBeNull();
     cleanup();
     renderPreviewRoute();
-    expect(screen.queryByLabelText('Dismiss menu hint')).toBeNull();
+    expect(screen.queryByTestId('logo-menu-hint')).toBeNull();
+
+    // Opening the logo menu also closes it immediately
+    cleanup();
+    sessionStorage.clear();
+    renderPreviewRoute();
+    expect(screen.getByTestId('logo-menu-hint')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /open fit for cancer menu/i }));
+    expect(screen.queryByTestId('logo-menu-hint')).toBeNull();
+
+    // Left alone, it stays for the full ten seconds before fading away
     cleanup();
     sessionStorage.clear();
     vi.useFakeTimers();
     try {
       renderPreviewRoute();
       expect(screen.getByLabelText('Dismiss menu hint')).toBeVisible();
-      act(() => vi.advanceTimersByTime(8000));
+      act(() => vi.advanceTimersByTime(9_000));
+      expect(screen.getByLabelText('Dismiss menu hint')).toBeVisible();
+      act(() => vi.advanceTimersByTime(1_000));
       expect(screen.queryByLabelText('Dismiss menu hint')).toBeNull();
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it('opens the carer PDF in a new tab and keeps chat + fatigue score across logo-menu routes, with no duplicate footer Resources link', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('fetch', vi.fn());
+    const createObjectURL = vi.fn(() => 'blob:carer-summary');
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }));
+    const clickedLinks: HTMLAnchorElement[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clickedLinks.push(this);
+    });
+    window.history.replaceState({}, '', '/preview/athena');
+
+    render(
+      <MemoryRouter initialEntries={['/preview/athena']}>
+        <App />
+        <BackToPreviewHelper />
+      </MemoryRouter>,
+    );
+
+    // Start a conversation and record 7/10
+    const composer = await screen.findByRole('textbox', { name: /message athena/i });
+    await user.type(composer, 'Something to eat and one movement please{Enter}');
+    await user.click(await screen.findByRole('button', { name: /set fatigue score to 7/i }));
+    expect(await screen.findAllByRole('button', { name: /view (recipe|movement)/i })).not.toHaveLength(0);
+    const cardCount = screen.getAllByRole('button', { name: /view (recipe|movement)/i }).length;
+
+    // No stray Resources link under the composer; still one tap away in the logo menu
+    const composerRegion = screen.getByRole('textbox', { name: /message athena/i }).closest('form')!.parentElement!;
+    expect(within(composerRegion).queryByRole('link', { name: /australian resources/i })).toBeNull();
+
+    // Carer PDF opens in a separate tab instead of replacing this one
+    await user.click(screen.getByRole('button', { name: /open fit for cancer menu/i }));
+    await user.click(screen.getByRole('menuitem', { name: /carer summary pdf/i }));
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    const pdfLink = clickedLinks.find((link) => link.href === 'blob:carer-summary');
+    expect(pdfLink).toBeDefined();
+    expect(pdfLink!.target).toBe('_blank');
+    expect(pdfLink!.rel).toContain('noopener');
+
+    // Every logo-menu destination navigates in-app and returning keeps the session intact
+    for (const [label, heading] of [
+      [/australian resources/i, /evidence & resources/i],
+      [/browse food/i, null],
+      [/browse movement/i, null],
+      [/about fit for cancer/i, null],
+    ] as const) {
+      await user.click(screen.getByRole('button', { name: /open fit for cancer menu/i }));
+      const item = screen.getByRole('menuitem', { name: label });
+      expect(item.tagName).toBe('A');
+      await user.click(item);
+      expect(screen.queryByRole('textbox', { name: /message athena/i })).toBeNull();
+      if (heading) expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Return to preview' }));
+      expect(await screen.findAllByRole('button', { name: /view (recipe|movement)/i })).toHaveLength(cardCount);
+      expect(screen.getByText('Something to eat and one movement please')).toBeInTheDocument();
+      expect(screen.getAllByText(/7\/10/).length).toBeGreaterThan(0);
     }
   });
 

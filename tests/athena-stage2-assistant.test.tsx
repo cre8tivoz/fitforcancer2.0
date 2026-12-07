@@ -103,6 +103,24 @@ describe('Stage 2 /assistant working slice', () => {
     expect(screen.getByRole('button', { name: 'Energy Bank, currently 7 out of 10' })).toBeInTheDocument();
   });
 
+  it('asks for a whole number when the check-in answer is a decimal, then completes on a whole score', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue(jsonReply('At 7/10, here is something easy.', [{ kind: 'recipe', id: '12' }]));
+    vi.stubGlobal('fetch', fetchMock);
+    renderAssistant();
+
+    await send(user, 'Something to eat please');
+    await send(user, '7.5');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByText(/whole number from 0 to 10/i)).toBeInTheDocument();
+    expect(energyHistory()).toHaveLength(0);
+
+    await send(user, '7');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(requestBody(fetchMock).context.fatigueScore).toBe(7);
+    expect(energyHistory()).toHaveLength(1);
+  });
+
   it('drops the held request on a topic pivot and shows zero cards even if the server returns some', async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn().mockResolvedValue(jsonReply('Of course. What is on your mind?', [{ kind: 'recipe', id: '12' }]));

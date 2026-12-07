@@ -13,6 +13,7 @@ import {
   isCatalogueRequest,
   isSafetyConcern,
   isTopicPivotToPlainChat,
+  isUnusableScoreAnswer,
 } from '../utils/athenaTurnIntent';
 
 const MAX_CLIENT_HISTORY_MESSAGES = 32;
@@ -337,6 +338,22 @@ export const useAthenaAssistant = ({
             turnScore: spokenScore,
             cancerType,
           });
+          return;
+        }
+
+        if (isUnusableScoreAnswer(text)) {
+          // "7.5" or "11/10": ask for a whole number and keep holding the request.
+          setMessages([
+            ...clearFatiguePrompts(completed),
+            userMessage,
+            {
+              id: nextId('model'),
+              role: 'model',
+              localOnly: true,
+              requiresFatiguePrompt: true,
+              content: 'Please choose a whole number from 0 to 10 (0 = no fatigue, 10 = worst fatigue). Tap a number, type it, or skip and browse.',
+            },
+          ]);
           return;
         }
 

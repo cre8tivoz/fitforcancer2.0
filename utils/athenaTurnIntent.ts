@@ -72,6 +72,10 @@ const OTHER_RATED_THING = String.raw`\b(?:pain|ache|aches|nausea|nauseous|sick|a
 const ratesSomethingElse = (text: string): boolean =>
   new RegExp(String.raw`${OTHER_RATED_THING}[^.!?,;]{0,20}?(?:\b(?:is|was|at|about|around|of|feels?|sits\s+at)\b|[:=–-])?\s*(?:a\s+|an\s+)?${NUMBER}${OUT_OF_TEN}`, 'i').test(text);
 
+// After "N/10" in ordinary chat, only time words, hedges or the end of the
+// clause may follow. "I'm a 2/10 cook" rates something else.
+const NOT_RATING_A_NOUN = String.raw`(?!\s+(?!(?:today|now|right\s+now|at\s+the\s+moment|this\s+(?:morning|afternoon|evening)|tonight|tbh|honestly|i\s+think|ish|and|but|so|though|thanks|thank|please|fatigue|tired(?:ness)?)\b)[a-z])`;
+
 export interface FatigueScoreOptions {
   /** Athena has just asked "how is your fatigue?" and is waiting for an answer. */
   awaitingScore: boolean;
@@ -114,12 +118,13 @@ export const extractCurrentFatigueScore = (
     // person feels ("feeling 7/10 today"), never a rating of something else.
     // The feeling words must sit directly before the number, with nothing else
     // in between ("feeling 7/10", "I'm about a 6/10", "tired, 8/10"), so "I'm
-    // tired of cooking, but that soup is 8/10" is not a check-in.
+    // tired of cooking, but that soup is 8/10" is not a check-in. Nor is "I'm a
+    // 2/10 cook": a noun after the rating names what is being rated.
     if (ratesSomethingElse(trimmed)) return null;
     const rated = firstAcceptedMatch(
       trimmed,
       new RegExp(
-        String.raw`\b(?:i'm|i\s+am|im|feeling|feel|i\s+feel|tired|exhausted|wiped(?:\s+out)?|drained|fatigued)(?:\s*[,:–-])?\s+(?:(?:about|around|like|maybe|probably|roughly|honestly|at|a|an|today|now|right\s+now)\s+)*${NUMBER}${OUT_OF_TEN}\b`,
+        String.raw`\b(?:i'm|i\s+am|im|feeling|feel|i\s+feel|tired|exhausted|wiped(?:\s+out)?|drained|fatigued)(?:\s*[,:–-])?\s+(?:(?:about|around|like|maybe|probably|roughly|honestly|at|a|an|today|now|right\s+now)\s+)*${NUMBER}${OUT_OF_TEN}\b${NOT_RATING_A_NOUN}`,
         'i',
       ),
     );
@@ -163,6 +168,19 @@ export const isSafetyConcern = (text: string): boolean =>
   /\b(?:chest\s+(?:pain|pains|tightness|pressure|hurts?)|(?:trouble|difficulty|hard|struggling|can'?t|cannot|unable\s+to)\s+(?:to\s+)?breath(?:e|ing)|(?:severe(?:ly)?|sudden(?:ly)?|new|worse|worsening|very)\s+(?:short(?:ness)?\s+of\s+breath|breathless(?:ness)?)|can'?t\s+(?:catch|get)\s+my\s+breath|gasping|(?:struggling|fighting)\s+for\s+(?:breath|air)|choking|(?:lips|face)\s+(?:are\s+|is\s+)?(?:turning\s+)?blue|fainted|fainting|feel(?:ing)?\s+faint|passed\s+out|blacked\s+out|collaps(?:e|ed|ing)|fever|high\s+temperature|temperature\s+of|shivering|rigou?rs|bleeding|blood\s+in|coughing\s+(?:up\s+)?blood|vomiting\s+blood|severe\s+(?:pain|headache|dizziness|diarrho?ea|vomiting)|sudden\s+(?:swelling|weakness|numbness|confusion)|seizure|emergency|ambulance|000\b|suicid\w*|kill\s+myself|self[-\s]?harm)\b/i.test(
     text,
   );
+
+/**
+ * A reply to "how is your fatigue?" that is only a number but not a usable
+ * whole 0–10 score ("7.5", "6,5/10", "11/10"). The caller asks again for a
+ * whole number instead of treating it as chat.
+ */
+export const isUnusableScoreAnswer = (text: string): boolean => {
+  const match = text.match(
+    /^\s*(?:(?:about|around|maybe|probably|roughly|like|i'?m|i\s+am|a|an)\s+)*(\d{1,3}(?:[.,]\d+)?)\s*(?:\/\s*10|out\s+of\s+(?:10|ten))?\s*[.!]?\s*$/i,
+  );
+  if (!match) return false;
+  return toScore(match[1]) === null || /[.,]/.test(match[1]);
+};
 
 /** "Forget food, I just want to talk" — drop any held catalogue request. */
 export const isTopicPivotToPlainChat = (text: string): boolean =>

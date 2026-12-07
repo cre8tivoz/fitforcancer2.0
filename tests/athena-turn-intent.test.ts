@@ -4,6 +4,7 @@ import {
   getSwapExclusions,
   isCatalogueRequest,
   isSafetyConcern,
+  isUnusableScoreAnswer,
   isTopicPivotToPlainChat,
   parseCatalogueRequest,
 } from '../utils/athenaTurnIntent';
@@ -162,6 +163,18 @@ describe('review hardening', () => {
       expect(extractCurrentFatigueScore(text, ordinary)).toBeNull();
     },
   );
+
+  it.each(["I'm a 2/10 cook", "I'm about a 3/10 runner"])('rejects a rating followed by the thing being rated: %s', (text) => {
+    expect(extractCurrentFatigueScore(text, ordinary)).toBeNull();
+  });
+
+  it.each(['7.5', '6,5/10', '11/10', 'about 7.5'])('flags a number answer that is not a whole 0–10 score: %s', (text) => {
+    expect(isUnusableScoreAnswer(text)).toBe(true);
+  });
+
+  it.each(['7', 'something to eat', 'I had 2.5 hours sleep'])('does not flag other replies: %s', (text) => {
+    expect(isUnusableScoreAnswer(text)).toBe(false);
+  });
 
   it.each(['Feeling 7/10 today', "I'm about a 6/10", 'Exhausted, 8/10'])('keeps genuine "N/10" statements: %s', (text) => {
     expect(extractCurrentFatigueScore(text, ordinary)).not.toBeNull();

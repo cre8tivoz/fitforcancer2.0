@@ -109,7 +109,9 @@ Use these contracts across the interface, `useAthenaSession`, `useFatigueState` 
 
 ### Stage 1 mobile header
 
-The sticky header has three elements: the Fit for Cancer logomark menu, the full Athena title, and Energy Bank. The logo opens browsing, resources, exports, project links and privacy controls. An eight-second hint introduces it once per session. Energy Bank opens a fatigue check-in linked to the same score as the chat picker, with a secondary link to full history.
+The sticky header has three elements: the Fit for Cancer logomark menu, the full Athena title, and Energy Bank. The logo opens browsing, resources, exports, project links and privacy controls; it is the single home for Australian Resources once a conversation starts, so the composer footer carries no duplicate link. A brand-lime hint (Send-button colours, with an upward pointer at the logomark) introduces it once per session, fading after ten seconds or closing on `×` or a menu tap. Energy Bank opens a fatigue check-in linked to the same score as the chat picker, with a secondary link to full history.
+
+The carer summary PDF opens in a new tab (`openCaregiverPdfInNewTab` in `utils/caregiverPdf.ts`) rather than through jsPDF’s same-tab `save()`, because iOS Safari otherwise replaces the current tab and unloads the in-memory session (transcript, draft and current score). Logo-menu destinations use in-app routing so the lifted preview session survives navigating away and back.
 
 ## Build order and sign-off
 

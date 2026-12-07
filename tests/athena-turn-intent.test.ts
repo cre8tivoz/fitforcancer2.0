@@ -145,6 +145,8 @@ describe('review hardening', () => {
     'My pain is 8 of 10',
     'My pain is eight out of ten',
     'My pain is about 8',
+    'My dizziness is 8/10',
+    'The tingling is about 6',
     'nausea: 6',
     'nausea 6/10 today',
     'the soup is 8/10',
@@ -160,6 +162,9 @@ describe('review hardening', () => {
     expect(extractCurrentFatigueScore('My fatigue is 6, my pain is about 8', awaiting)).toBe(6);
     expect(extractCurrentFatigueScore('7', awaiting)).toBe(7);
     expect(extractCurrentFatigueScore('About a 7, and no dairy', awaiting)).toBe(7);
+    expect(extractCurrentFatigueScore('My fatigue is about 6', awaiting)).toBe(6);
+    // Energy runs the other way to fatigue, so it is never read as a fatigue score.
+    expect(extractCurrentFatigueScore('My energy is a 4', awaiting)).toBeNull();
   });
 
   it.each(["I'm tired of cooking, but that soup is 8/10", "I'm fine, the walk was hard, effort 2/10"])(

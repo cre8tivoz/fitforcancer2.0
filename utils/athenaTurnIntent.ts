@@ -67,13 +67,16 @@ const firstAcceptedMatch = (text: string, pattern: RegExp): number | null => {
 // "My pain is 8/10", "pain is 8 of 10", "nausea six out of ten", "the soup is
 // 8/10": a rating of something other than fatigue, in every score format the
 // parser accepts.
-const OTHER_RATED_THING = String.raw`\b(?:pain|ache|aches|nausea|nauseous|sick|anxiety|anxious|stress|stressed|mood|sleep|appetite|hunger|breath(?:lessness)?|soreness|sore|headache|discomfort|worry|worried|depression|low\s+mood|soup|meal|food|recipe|movie|film|book|show|day|week|effort|workout|walk|class)\b`;
+const OTHER_RATED_THING = String.raw`\b(?:pain|ache|aches|nausea|nauseous|sick|anxiety|anxious|stress|stressed|mood|sleep|appetite|hunger|breath(?:lessness)?|soreness|sore|headache|discomfort|worry|worried|depression|low\s+mood|dizziness|dizzy|numbness|tingling|neuropathy|cough|itch(?:ing|iness)?|swelling|constipation|diarrho?ea|vomiting|soup|meal|food|recipe|movie|film|book|show|day|week|effort|workout|walk|class)\b`;
 
 const ratesSomethingElse = (text: string): boolean =>
   new RegExp(String.raw`${OTHER_RATED_THING}[^.!?,;]{0,20}?(?:\b(?:is|was|at|about|around|of|feels?|sits\s+at)\b|[:=–-])?\s*(?:a\s+|an\s+)?${NUMBER}${OUT_OF_TEN}`, 'i').test(text) ||
   // A bare number straight after another symptom or item ("my pain is about
   // 8", "nausea: 6") rates that thing too.
-  new RegExp(String.raw`${OTHER_RATED_THING}(?:\s+(?:is|was|at|feels?|sits\s+at|level|score))?(?:\s*[:=–-])?\s+(?:(?:about|around|roughly|maybe|probably|like|a|an|at)\s+)*${NUMBER}\b`, 'i').test(text);
+  new RegExp(String.raw`${OTHER_RATED_THING}(?:\s+(?:is|was|at|feels?|sits\s+at|level|score))?(?:\s*[:=–-])?\s+(?:(?:about|around|roughly|maybe|probably|like|a|an|at)\s+)*${NUMBER}\b`, 'i').test(text) ||
+  // Any other named thing, listed or not: "my dizziness is 8/10", "the
+  // tingling is about 6". Only fatigue words may be rated this way.
+  new RegExp(String.raw`\b(?:my|the|this|that)\s+(?!(?:fatigue|tiredness|exhaustion|score|level|check-?in)\b)[a-z][a-z'-]+(?:\s+(?:level|score))?\s+(?:is|was|feels?|sits\s+at|at)\s+(?:(?:about|around|roughly|maybe|probably|like|a|an|at)\s+)*${NUMBER}\b`, 'i').test(text);
 
 // After "N/10" in ordinary chat, only time words, hedges or the end of the
 // clause may follow. "I'm a 2/10 cook" rates something else.

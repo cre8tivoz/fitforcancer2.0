@@ -10,21 +10,65 @@ export interface FatigueState {
   exerciseZoneFilter: '🟢 Green' | '🟡 Yellow' | '🔴 Red' | 'All' | null;
   recipeZoneFilter: '🟢 Green' | '🟡 Yellow' | '🔴 Red' | 'All' | null;
   hasLoggedDailyCheckIn: boolean;
+  /** When the current score was intentionally recorded (ms since epoch); null for legacy scores. */
+  recordedAt: number | null;
 }
 
 export const FATIGUE_STORAGE_KEY = 'fit-for-cancer-fatigue-score';
 export const FATIGUE_ZONE_STORAGE_KEY = 'fit-for-cancer-fatigue-zone';
 export const DAILY_CHECKIN_STORAGE_KEY = 'fit-for-cancer-daily-checkin-logged';
+export const FATIGUE_RECORDED_AT_STORAGE_KEY = 'fit-for-cancer-fatigue-recorded-at';
+
+/** Every browser key that holds the current fatigue check-in. */
+export const FATIGUE_STATE_STORAGE_KEYS = [
+  FATIGUE_STORAGE_KEY,
+  FATIGUE_ZONE_STORAGE_KEY,
+  DAILY_CHECKIN_STORAGE_KEY,
+  FATIGUE_RECORDED_AT_STORAGE_KEY,
+] as const;
+
+export const EMPTY_FATIGUE_STATE: FatigueState = {
+  score: null,
+  zone: null,
+  cancerType: undefined,
+  exerciseZoneFilter: null,
+  recipeZoneFilter: null,
+  hasLoggedDailyCheckIn: false,
+  recordedAt: null,
+};
+
+const parseRecordedAt = (value: string | null): number | null => {
+  if (value === null) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+};
+
+/**
+ * Written (then removed) by "Clear Saved Browser Data" so every other open tab
+ * hears the clear, even when it held no fatigue keys to remove. Removing a key
+ * that does not exist fires no `storage` event, so this marker is required.
+ */
+export const SAVED_DATA_CLEAR_SIGNAL_KEY = 'fit-for-cancer-clear-signal';
+
+export const broadcastSavedDataClear = (): void => {
+  try {
+    window.localStorage.setItem(SAVED_DATA_CLEAR_SIGNAL_KEY, String(Date.now()));
+    window.localStorage.removeItem(SAVED_DATA_CLEAR_SIGNAL_KEY);
+  } catch {
+    // Storage may be unavailable (private mode); this tab still clears itself.
+  }
+};
+
+/** True for a cross-tab `storage` event meaning "saved data was cleared". */
+export const isSavedDataClearEvent = (event: StorageEvent): boolean => {
+  if (event.key === SAVED_DATA_CLEAR_SIGNAL_KEY) return event.newValue !== null;
+  // `localStorage.clear()` in another tab reports a null key.
+  if (event.key === null) return true;
+  return event.newValue === null && (FATIGUE_STATE_STORAGE_KEYS as readonly string[]).includes(event.key);
+};
 
 export function useFatigueState() {
-  const [state, setState] = useState<FatigueState>({
-    score: null,
-    zone: null,
-    cancerType: undefined,
-    exerciseZoneFilter: null,
-    recipeZoneFilter: null,
-    hasLoggedDailyCheckIn: false,
-  });
+  const [state, setState] = useState<FatigueState>(EMPTY_FATIGUE_STATE);
   const [hasHydrated, setHasHydrated] = useState(false);
 
   // Hydrate from storage before allowing persistence effects to write back.
@@ -40,11 +84,18 @@ export function useFatigueState() {
     const hasLoggedCheckIn =
       window.sessionStorage.getItem(DAILY_CHECKIN_STORAGE_KEY) === 'true' ||
       window.localStorage.getItem(DAILY_CHECKIN_STORAGE_KEY) === 'true';
+    const storedRecordedAt = parseRecordedAt(
+      window.sessionStorage.getItem(FATIGUE_RECORDED_AT_STORAGE_KEY) ||
+      window.localStorage.getItem(FATIGUE_RECORDED_AT_STORAGE_KEY),
+    );
     const storedContext = loadPatientContext();
 
+    const hydratedScore = storedScore != null && !Number.isNaN(Number(storedScore)) ? Number(storedScore) : null;
     setState((prev) => ({
       ...prev,
-      score: storedScore != null && !Number.isNaN(Number(storedScore)) ? Number(storedScore) : null,
+      score: hydratedScore,
+      // A legacy score saved before timestamps existed stays "unconfirmed".
+      recordedAt: hydratedScore === null ? null : storedRecordedAt,
       zone: storedZone === '🟢 Green' || storedZone === '🟡 Yellow' || storedZone === '🔴 Red' ? storedZone : null,
       cancerType: storedContext?.cancerType,
       hasLoggedDailyCheckIn: hasLoggedCheckIn,
@@ -56,26 +107,10 @@ export function useFatigueState() {
   // session copies as well so a later refresh cannot restore stale values.
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
-      const isClearedFatigueKey =
-        event.newValue === null &&
-        (event.key === FATIGUE_STORAGE_KEY ||
-          event.key === FATIGUE_ZONE_STORAGE_KEY ||
-          event.key === DAILY_CHECKIN_STORAGE_KEY);
+      if (!isSavedDataClearEvent(event)) return;
 
-      if (!isClearedFatigueKey) return;
-
-      window.sessionStorage.removeItem(FATIGUE_STORAGE_KEY);
-      window.sessionStorage.removeItem(FATIGUE_ZONE_STORAGE_KEY);
-      window.sessionStorage.removeItem(DAILY_CHECKIN_STORAGE_KEY);
-
-      setState({
-        score: null,
-        zone: null,
-        cancerType: undefined,
-        exerciseZoneFilter: null,
-        recipeZoneFilter: null,
-        hasLoggedDailyCheckIn: false,
-      });
+      FATIGUE_STATE_STORAGE_KEYS.forEach((key) => window.sessionStorage.removeItem(key));
+      setState(EMPTY_FATIGUE_STATE);
     };
 
     window.addEventListener('storage', handleStorage);
@@ -94,6 +129,19 @@ export function useFatigueState() {
       window.localStorage.setItem(FATIGUE_STORAGE_KEY, String(state.score));
     }
   }, [hasHydrated, state.score]);
+
+  // Persist the check-in timestamp alongside the score so freshness survives reloads.
+  useEffect(() => {
+    if (!hasHydrated) return;
+
+    if (state.score === null || state.recordedAt === null) {
+      window.sessionStorage.removeItem(FATIGUE_RECORDED_AT_STORAGE_KEY);
+      window.localStorage.removeItem(FATIGUE_RECORDED_AT_STORAGE_KEY);
+    } else {
+      window.sessionStorage.setItem(FATIGUE_RECORDED_AT_STORAGE_KEY, String(state.recordedAt));
+      window.localStorage.setItem(FATIGUE_RECORDED_AT_STORAGE_KEY, String(state.recordedAt));
+    }
+  }, [hasHydrated, state.score, state.recordedAt]);
 
   // Persist fatigue zone only after the initial storage snapshot is loaded.
   useEffect(() => {
@@ -126,6 +174,7 @@ export function setFatigueScore(score: number, state: FatigueState, setState: Re
     ...state,
     score,
     zone,
+    recordedAt: Date.now(),
     exerciseZoneFilter: null,
     recipeZoneFilter: null,
   });

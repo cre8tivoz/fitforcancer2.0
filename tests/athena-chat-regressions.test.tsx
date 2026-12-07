@@ -20,36 +20,43 @@ afterEach(() => {
 });
 
 describe('ATHENA chat regressions', () => {
-  it('keeps the composer visible before an energy score and enables it after selection', async () => {
+  it('lets a person talk straight away without a fatigue score', async () => {
     const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ text: 'I am listening.' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
     renderAthena();
 
-    const composer = screen.getByRole('textbox', { name: /message ATHENA/i });
+    const composer = screen.getByRole('textbox', { name: /message athena/i });
     expect(composer).toBeVisible();
-    expect(composer).toBeDisabled();
-    expect(composer).toHaveAttribute(
-      'placeholder',
-      'Choose your fatigue score above to start chatting with ATHENA.',
-    );
-
-    await user.click(screen.getByRole('button', { name: 'Set fatigue score to 1' }));
-
     expect(composer).toBeEnabled();
-    expect(composer).toHaveAttribute(
-      'placeholder',
-      'Ask for help, or just tell ATHENA how the day is going...',
-    );
+    expect(composer).toHaveAttribute('placeholder', 'Ask for food or movement, or just talk…');
+
+    await user.type(composer, 'Today has been frustrating{Enter}');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.context.fatigueScore).toBeNull();
+    expect(await screen.findByText('I am listening.')).toBeInTheDocument();
+    // Chatting never writes a check-in.
+    expect(window.localStorage.getItem('energy_history')).toBeNull();
   });
 
-  it('uses a definite scrollable transcript viewport instead of clipping a max-height box', () => {
+  it('uses a definite scrollable transcript viewport inside the full-height shell', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ text: 'Hello.' }) }));
     renderAthena();
+    await user.type(screen.getByRole('textbox', { name: /message athena/i }), 'Hi{Enter}');
+    await screen.findByText('Hello.');
 
     const log = screen.getByRole('log', { name: /ATHENA conversation/i });
     expect(log).toHaveClass('overflow-y-auto');
-    expect(log.parentElement?.className).toContain('h-[clamp(24rem,62dvh,48rem)]');
+    expect(log.closest('.h-\\[100dvh\\]')).not.toBeNull();
   });
 
-  it('renders streamed response text incrementally and keeps transcript export below the composer', async () => {
+  it('renders streamed response text incrementally and keeps the transcript download in the logo menu', async () => {
     const user = userEvent.setup();
     const encoder = new TextEncoder();
     let controller!: ReadableStreamDefaultController<Uint8Array>;
@@ -67,8 +74,7 @@ describe('ATHENA chat regressions', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     renderAthena();
-    await user.click(screen.getByRole('button', { name: 'Set fatigue score to 1' }));
-    const composer = screen.getByRole('textbox', { name: /message ATHENA/i });
+    const composer = screen.getByRole('textbox', { name: /message athena/i });
     await user.type(composer, 'How should I approach today?');
     await user.click(screen.getByRole('button', { name: /send message to ATHENA/i }));
 
@@ -82,13 +88,9 @@ describe('ATHENA chat regressions', () => {
     controller.close();
 
     expect(await screen.findByText('Start gently and see how you feel.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /download health plan pdf/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /export full ATHENA conversation/i })).not.toBeInTheDocument();
 
-    const transcriptDownload = screen.getByRole('button', { name: /download ATHENA chat transcript as text/i });
-    const composerForm = composer.closest('form');
-    expect(composerForm).not.toBeNull();
-    expect(transcriptDownload).toHaveTextContent('Download chat transcript (.txt)');
-    expect(composerForm?.nextElementSibling).toBe(transcriptDownload);
+    await user.click(screen.getByRole('button', { name: /open fit for cancer menu/i }));
+    expect(screen.getByRole('menuitem', { name: /download chat transcript/i })).toBeEnabled();
+    expect(screen.getByRole('menuitem', { name: /carer summary pdf/i })).toBeInTheDocument();
   });
 });

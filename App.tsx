@@ -6,18 +6,26 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import HomePage from './components/HomePage';
 import ExercisePage from './components/ExercisePage';
 import NutritionPage from './components/NutritionPage';
-import AthenaChatPage from './components/AthenaChatPage';
+import AthenaAssistantPage from './components/AthenaAssistantPage';
 import {
   DAILY_CHECKIN_STORAGE_KEY,
-  FATIGUE_STORAGE_KEY,
-  FATIGUE_ZONE_STORAGE_KEY,
+  EMPTY_FATIGUE_STATE,
+  FATIGUE_STATE_STORAGE_KEYS,
   FatigueState,
+  broadcastSavedDataClear,
+  isSavedDataClearEvent,
   useFatigueState,
 } from './hooks/useFatigueState';
-import { useAthenaSession } from './hooks/useAthenaSession';
+import { clearAthenaSessionRecovery, useAthenaSession } from './hooks/useAthenaSession';
 import { useAthenaStage1Preview } from './hooks/useAthenaStage1Preview';
-import { clearEnergyHistory, clearPatientContext } from './utils/patientContextStorage';
-import { clearAnalyticsLocalState, trackPageView } from './utils/analytics';
+import { clearEnergyHistory, clearPatientContext, saveDailyCheckIn } from './utils/patientContextStorage';
+import { getFatigueZone } from './utils/fatigueScore';
+import {
+  clearAnalyticsLocalState,
+  trackAthenaCheckInCompleted,
+  trackPageView,
+  trackRepeatAthenaCheckInIfReached,
+} from './utils/analytics';
 import { BarChart3, BookOpen, ChartColumnIncreasing, Dumbbell, Heart, House, Info, Menu, MessageSquare, UtensilsCrossed, X } from 'lucide-react';
 
 const EnergyBank = React.lazy(() => import('./components/EnergyBank'));
@@ -163,7 +171,9 @@ const Layout: React.FC = () => {
 
 const App: React.FC = () => {
   const { state: fatigueState, setState: setFatigueState } = useFatigueState();
-  const athenaSession = useAthenaSession(fatigueState.score);
+  // Lifted above the routes so the transcript, draft and any held request
+  // survive visiting Resources, Food, Movement or Energy Bank and coming back.
+  const athenaSession = useAthenaSession();
   const resetAthenaSession = athenaSession.reset;
   const athenaStage1Preview = useAthenaStage1Preview();
   const clearStage1Preview = athenaStage1Preview.clearPreviewData;
@@ -174,20 +184,15 @@ const App: React.FC = () => {
   const [energyHistoryRefreshKey, setEnergyHistoryRefreshKey] = useState(0);
 
   // `storage` events fire in other same-origin tabs, not in the tab that
-  // performed the write. Keep ATHENA's in-memory session aligned with the
-  // cross-tab fatigue clear already handled by useFatigueState.
+  // performed the write. A clear in another tab (Clear Saved Browser Data on
+  // any page, including the preview) wipes this tab's chat and preview too.
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
-      const isClearedFatigueKey =
-        event.newValue === null &&
-        (event.key === FATIGUE_STORAGE_KEY ||
-          event.key === FATIGUE_ZONE_STORAGE_KEY ||
-          event.key === DAILY_CHECKIN_STORAGE_KEY);
-
-      if (isClearedFatigueKey) {
-        resetAthenaSession(null);
-        clearStage1Preview();
-      }
+      if (!isSavedDataClearEvent(event)) return;
+      resetAthenaSession();
+      clearAthenaSessionRecovery();
+      clearStage1Preview();
+      setEnergyHistoryRefreshKey((current) => current + 1);
     };
 
     window.addEventListener('storage', handleStorage);
@@ -198,25 +203,45 @@ const App: React.FC = () => {
     setExerciseZoneFilter((prev) => prev === zone ? null : zone);
   }, []);
 
+  /**
+   * The single Energy Bank write path. Only intentional current-state
+   * check-ins call this (a tap in the Energy Bank popover or chat, or a clear
+   * "my fatigue is 6" turn); callers key it by turn so retries never repeat it.
+   */
+  const recordFatigueCheckIn = useCallback((score: number) => {
+    const recordedAt = Date.now();
+    setFatigueState((current) => ({
+      ...current,
+      score,
+      zone: getFatigueZone(score),
+      exerciseZoneFilter: null,
+      recipeZoneFilter: null,
+      hasLoggedDailyCheckIn: true,
+      recordedAt,
+    }));
+    saveDailyCheckIn(score, '', recordedAt);
+    trackAthenaCheckInCompleted();
+    trackRepeatAthenaCheckInIfReached();
+    window.sessionStorage.setItem(DAILY_CHECKIN_STORAGE_KEY, 'true');
+    window.localStorage.setItem(DAILY_CHECKIN_STORAGE_KEY, 'true');
+    setEnergyHistoryRefreshKey((current) => current + 1);
+  }, [setFatigueState]);
+
   const clearSavedData = useCallback(() => {
+    // Cancel any streaming reply first so nothing lands after the clear.
+    resetAthenaSession();
+    clearAthenaSessionRecovery();
     clearPatientContext();
     clearEnergyHistory();
     clearAnalyticsLocalState();
 
-    [FATIGUE_STORAGE_KEY, FATIGUE_ZONE_STORAGE_KEY, DAILY_CHECKIN_STORAGE_KEY].forEach((key) => {
+    FATIGUE_STATE_STORAGE_KEYS.forEach((key) => {
       window.localStorage.removeItem(key);
       window.sessionStorage.removeItem(key);
     });
+    broadcastSavedDataClear();
 
-    setFatigueState({
-      score: null,
-      zone: null,
-      cancerType: undefined,
-      exerciseZoneFilter: null,
-      recipeZoneFilter: null,
-      hasLoggedDailyCheckIn: false,
-    });
-    resetAthenaSession(null);
+    setFatigueState(EMPTY_FATIGUE_STATE);
     clearStage1Preview();
     setExerciseZoneFilter(null);
     setRecipeZoneFilter(null);
@@ -231,8 +256,22 @@ const App: React.FC = () => {
           path="/preview/athena"
           element={
             <React.Suspense fallback={<div className="min-h-screen bg-[color:var(--color-bg)] p-8">Loading…</div>}>
-              <AthenaUnifiedPreviewPage preview={athenaStage1Preview} />
+              <AthenaUnifiedPreviewPage preview={athenaStage1Preview} onClearSavedData={clearSavedData} />
             </React.Suspense>
+          }
+        />
+        {/* Stage 2: /assistant uses the unified mobile Athena shell on its own,
+            outside the older six-tab Layout, so it is never double-wrapped. */}
+        <Route
+          path="/assistant"
+          element={
+            <AthenaAssistantPage
+              session={athenaSession}
+              fatigueState={fatigueState}
+              setFatigueState={setFatigueState}
+              recordFatigueCheckIn={recordFatigueCheckIn}
+              onClearSavedData={clearSavedData}
+            />
           }
         />
         <Route element={<Layout />}>
@@ -262,17 +301,6 @@ const App: React.FC = () => {
             }
           />
           <Route path="/energy-bank" element={<React.Suspense fallback={<div>Loading...</div>}><EnergyBank refreshKey={energyHistoryRefreshKey} currentFatigueScore={fatigueState.score} /></React.Suspense>} />
-          <Route
-            path="/assistant"
-            element={
-              <AthenaChatPage
-                fatigueState={fatigueState}
-                setFatigueState={setFatigueState}
-                onEnergyHistoryChange={() => setEnergyHistoryRefreshKey((current) => current + 1)}
-                session={athenaSession}
-              />
-            }
-          />
           <Route path="/resources" element={<React.Suspense fallback={<div>Loading...</div>}><Resources onClearSavedData={clearSavedData} /></React.Suspense>} />
           <Route path="/about" element={<React.Suspense fallback={<div>Loading...</div>}><AboutPage /></React.Suspense>} />
           <Route path="/data" element={<React.Suspense fallback={<div>Loading...</div>}><DataRoadmapPage /></React.Suspense>} />

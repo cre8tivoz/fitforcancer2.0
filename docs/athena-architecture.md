@@ -62,17 +62,20 @@ A JSON response path remains available for non-streaming/backwards-compatible ca
 
 ## Session ownership
 
-`App.tsx` owns one `useAthenaSession()` instance and passes it into the `/assistant` route.
+`App.tsx` owns one `useAthenaSession()` instance and passes it into the standalone `/assistant` route (`components/AthenaAssistantPage.tsx`, rendered outside the old tabbed `Layout`). The turn logic — held catalogue requests, check-ins, swap exclusions, retry — lives in `hooks/useAthenaAssistant.ts`.
 
-That hook owns:
+`useAthenaSession` owns:
 
 - `messages`;
 - draft `input`;
 - loading state;
 - whether the conversation has started;
-- a request-generation token used to invalidate stale asynchronous replies.
+- the pending (held) catalogue request, if any;
+- a request-generation token used to invalidate stale asynchronous replies;
+- the active `AbortController` for the in-flight `/api/gemini` stream;
+- a set of claimed check-in keys so retries never record the same check-in twice.
 
-Because the session is owned above route-level page mounting, navigating from ATHENA to Movement, Nutrition or another route and back does not destroy the active transcript or draft.
+Because the session is owned above route-level page mounting, navigating from ATHENA to Movement, Nutrition, Resources or another route and back does not destroy the active transcript or draft.
 
 ### Streaming message lifecycle
 
@@ -82,13 +85,27 @@ If a first-pass Gemini stream emits provisional prose before later requesting a 
 
 When streaming completes, the final text and any structured recommendation refs replace that same message. Partial chunks are not stored as separate chat turns.
 
-The existing request-generation token remains authoritative during streaming. If a session is invalidated while a network request is still producing chunks, stale chunks and completion are ignored by the UI.
+### Cancelling a stream
+
+`services/geminiService.ts` accepts an `AbortSignal`. The session aborts the active request when:
+
+- the fatigue score changes mid-reply (the reply is replaced with a short "I stopped that reply because your fatigue changed to N/10" note and a Retry button that re-asks with the new score);
+- the conversation is reset, or Clear Saved Browser Data runs in this or another tab.
+
+An aborted stream throws `AthenaStreamAbortedError`; the UI treats it as a cancellation, not a failure, so no error banner appears. The generation token remains authoritative as a second guard: chunks or cards from an older generation are ignored even if they arrive after the abort.
+
+### Tab-scoped recovery snapshot (sessionStorage)
+
+iOS Safari and installed home-screen apps can evict a backgrounded tab (for example during a long screen lock while cooking). To stop that reload looking like data loss, the session keeps one **tab-scoped** snapshot in `sessionStorage` under `fit-for-cancer-athena-session` (version 1):
+
+- contents: the transcript (capped at the last 80 messages and about 250 KB), the unsent draft and the conversation-started flag;
+- `sessionStorage` is per tab and is discarded by the browser when the tab closes; it is never shared with other tabs;
+- on restore, a trailing unanswered user message gets an "interrupted" reply with Retry, and the page shows a short "Restored this conversation" notice;
+- `reset`, `clearSavedData` and cross-tab clear signals wipe it immediately alongside memory (`clearAthenaSessionRecovery()`).
 
 ### What is deliberately not persisted
 
-ATHENA transcript history is **not** written to `localStorage`, `sessionStorage`, a database or a cloud account.
-
-Normal route navigation preserves it because the React state remains mounted at app level. A full reload does not intentionally restore it.
+ATHENA transcript history is **not** written to `localStorage`, URLs, caches, a database, the server or a cloud account. The only copy outside memory is the tab-scoped `sessionStorage` snapshot above.
 
 Cloud transcript history and accounts are a separate future product/privacy decision, not an extension of the current route-continuity mechanism.
 
@@ -98,25 +115,41 @@ Cloud transcript history and accounts are a separate future product/privacy deci
 
 When ATHENA is reset or saved browser data is cleared:
 
-1. the generation increments;
-2. transcript/draft/loading state is reset;
-3. any request that started under an older generation may still finish on the network, but its chunks/completion are ignored.
+1. the active stream is aborted and the generation increments;
+2. transcript/draft/loading/pending state and the sessionStorage snapshot are reset;
+3. anything still arriving from an older generation is ignored.
 
 This prevents a late Gemini response from repopulating a conversation the user has already cleared.
 
-`App.tsx` also listens for same-origin `storage` removal events affecting the saved fatigue/check-in keys. A clear performed in another browser tab resets this tab's in-memory ATHENA session as well.
+### Cross-tab clear
+
+Clear Saved Browser Data calls `broadcastSavedDataClear()`, which writes and immediately removes `fit-for-cancer-clear-signal` in `localStorage`. That fires a `storage` event in every other open tab even when no fatigue keys existed. `isSavedDataClearEvent()` accepts that signal, a `localStorage.clear()` (null key), or removal of the saved fatigue keys. Each receiving tab resets its ATHENA session, wipes its recovery snapshot and clears any open design preview.
 
 `useFatigueState` suppresses persistence writes until initial browser-storage hydration is complete. This prevents a newly opened tab's temporary null state from looking like a genuine privacy clear to another tab.
 
+## Fatigue score freshness and check-ins
+
+Each saved score carries a `recordedAt` timestamp (`fit-for-cancer-fatigue-recorded-at`). A score is **fresh** if it was recorded within the last 12 hours or on the same local day. Older scores are **stale**, scores with no timestamp (saved before this change) are **unconfirmed**, and timestamps more than 5 minutes in the future count as stale.
+
+- A food or movement request without a fresh score is held behind a one-time check-in prompt (0–10 buttons, "Confirm N/10" for a stale score, or Skip). No network call is made until it resolves.
+- The person can answer by tapping, or in free text ("About a 7, and no dairy" records 7/10 and sends the original request plus the restriction once). A topic pivot ("Forget food, I just want to talk") drops the held request and the reply shows zero cards.
+- Skip keeps an old score stale; it never becomes today's score.
+- Only intentional check-ins write. `utils/athenaTurnIntent.ts` rejects historical, hypothetical and quantity numbers ("I was 8/10 yesterday", "3 appointments"). Opening `/assistant` never records a check-in.
+- The Energy Bank popover and the chat chips share one `recordFatigueCheckIn` path in `App.tsx`. Writes are keyed per turn (`turn:<id>`, `pending:<id>`), so retries never duplicate an Energy Bank entry.
+
+## Swap exclusions
+
+When someone asks for "another movement" or "a different recipe", the client derives `excludedMovementIds` / `excludedRecipeIds` from completed (not interrupted) turns and sends them in `ChatContext`. Exclusions are domain-scoped: asking for another movement never excludes recipes. A request to revisit an earlier option sends none. `api/gemini.ts` validates the lists (numeric IDs, at most 50 each) and enforces them in `executeBoundedRecommendationCalls` on both the legacy and SDK transports, JSON and streaming. Reset and clear drop them with the transcript.
+
 ## Browser-local health context
 
-ATHENA chat history is memory-only, but some supporting app context is deliberately browser-local:
+ATHENA chat history is memory-only apart from the tab-scoped recovery snapshot, but some supporting app context is deliberately browser-local:
 
 - cancer type is stored by `utils/patientContextStorage.ts` with a 14-day expiry;
 - Energy Bank history is browser-local and capped to the most recent 30 entries;
-- fatigue score, fatigue zone and daily-check-in state are persisted for continuity.
+- fatigue score, fatigue zone, its `recordedAt` timestamp and daily-check-in state are persisted for continuity.
 
-The Resources surface exposes the saved-data clear path, which clears browser-local context/history and resets ATHENA's in-memory session.
+The logo menu (and the Resources surface) expose the saved-data clear path, which clears browser-local context/history and resets ATHENA's in-memory session.
 
 ## Gemini/provider boundary
 

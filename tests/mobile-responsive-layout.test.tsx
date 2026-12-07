@@ -48,26 +48,19 @@ describe('mobile responsive interaction regressions', () => {
     expect(html).not.toMatch(/maximum-scale|user-scalable/i);
   });
 
-  it('stacks and wraps ATHENA header actions within the mobile viewport', () => {
-    const css = readFileSync('index.css', 'utf8');
-    const athena = readFileSync('components/AthenaChatPage.tsx', 'utf8');
+  it('keeps the Athena header to three elements that fit a phone-width row', () => {
+    const header = readFileSync('components/athena/AthenaHeader.tsx', 'utf8');
+    const page = readFileSync('components/AthenaAssistantPage.tsx', 'utf8');
 
-    expect(athena).toContain('aria-label="Reset ATHENA conversation and fatigue check-in"');
-    expect(css).toContain("div:has(> div > button[aria-label='Reset ATHENA conversation and fatigue check-in'])");
-    expect(css).toContain("div:has(> button[aria-label='Reset ATHENA conversation and fatigue check-in'])");
-
-    const headerRuleStart = css.indexOf("div:has(> div > button[aria-label='Reset ATHENA conversation and fatigue check-in'])");
-    const actionRuleStart = css.indexOf("div:has(> button[aria-label='Reset ATHENA conversation and fatigue check-in'])");
-    const headerRuleEnd = findCssBlockEnd(css, headerRuleStart);
-    const actionRuleEnd = findCssBlockEnd(css, actionRuleStart);
-
-    const headerRule = css.slice(headerRuleStart, headerRuleEnd + 1);
-    const actionRule = css.slice(actionRuleStart, actionRuleEnd + 1);
-
-    expect(headerRule).toContain('flex-direction: column');
-    expect(headerRule).toContain('max-width: 100%');
-    expect(actionRule).toContain('flex-wrap: wrap');
-    expect(actionRule).toContain('max-width: 100%');
+    // Logomark menu · Athena · Energy Bank, in a three-column grid.
+    expect(header).toContain('grid grid-cols-[1fr_auto_1fr]');
+    expect(header).toContain('aria-label="Open Fit for Cancer menu"');
+    expect(header).toContain('<h1 className="text-lg font-bold text-slate-900">Athena</h1>');
+    expect(header).toContain('Energy Bank');
+    // Popovers are bounded by the viewport instead of widening it.
+    expect(header).toContain('max-h-[75dvh]');
+    // The assistant page is a single-column dynamic-viewport shell.
+    expect(page).toContain('h-[100dvh] max-w-2xl');
   });
 
   it('constrains Nutrition filter scrollers to the mobile viewport', () => {

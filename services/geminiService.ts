@@ -55,12 +55,34 @@ const fetchStreamWithPassword = (
   history: ChatMessage[],
   context: ChatContext | undefined,
   password: string | null,
+  signal?: AbortSignal,
 ) =>
   fetch("/api/gemini", {
     method: "POST",
     headers: requestHeaders(password, "text/event-stream"),
     body: requestBody(history, context),
+    ...(signal ? { signal } : {}),
   });
+
+/**
+ * Raised when the caller intentionally cancelled a stream (score change, reset
+ * or Clear Saved Browser Data). Callers must not show a connection error.
+ */
+export class AthenaStreamAbortedError extends Error {
+  constructor() {
+    super("ATHENA reply was cancelled.");
+    this.name = "AbortError";
+  }
+}
+
+export const isAthenaStreamAbort = (error: unknown, signal?: AbortSignal): boolean =>
+  Boolean(signal?.aborted) ||
+  error instanceof AthenaStreamAbortedError ||
+  (typeof error === "object" && error !== null && (error as { name?: unknown }).name === "AbortError");
+
+const throwIfAborted = (signal?: AbortSignal) => {
+  if (signal?.aborted) throw new AthenaStreamAbortedError();
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -130,17 +152,21 @@ const promptForAccessPassword = () => {
 const getStreamingResponse = async (
   history: ChatMessage[],
   context: ChatContext | undefined,
+  signal?: AbortSignal,
 ): Promise<Response> => {
   const storedPassword = getStoredPassword();
-  let response = await fetchStreamWithPassword(history, context, storedPassword);
+  let response = await fetchStreamWithPassword(history, context, storedPassword, signal);
+  throwIfAborted(signal);
 
   if (response.status !== 401 || typeof window === "undefined") return response;
 
   const userPassword = promptForAccessPassword();
   if (!userPassword) return response;
+  throwIfAborted(signal);
 
   window.sessionStorage.setItem(ACCESS_PASSWORD_STORAGE_KEY, userPassword);
-  response = await fetchStreamWithPassword(history, context, userPassword);
+  response = await fetchStreamWithPassword(history, context, userPassword, signal);
+  throwIfAborted(signal);
   if (response.status === 401) {
     window.sessionStorage.removeItem(ACCESS_PASSWORD_STORAGE_KEY);
   }
@@ -170,25 +196,38 @@ export const getGeminiStreamingResponsePayload = async (
   history: ChatMessage[],
   context: ChatContext | undefined,
   onText: (accumulatedText: string) => void,
+  signal?: AbortSignal,
 ): Promise<GeminiClientResponse> => {
   const fallback = "There was an error connecting to ATHENA. Please check your connection.";
+  // After an abort, no further text may reach the caller, even if the
+  // underlying reader has a chunk already buffered.
+  const emitText = (text: string) => {
+    if (!signal?.aborted) onText(text);
+  };
 
   try {
-    const response = await getStreamingResponse(history, context);
+    throwIfAborted(signal);
+    const response = await getStreamingResponse(history, context, signal);
     if (!response.ok) {
       const data = await parseJson(response);
+      throwIfAborted(signal);
       return toClientResponse(data, fallback);
     }
 
     const contentType = response.headers?.get?.("content-type") || "";
     if (!contentType.includes("text/event-stream") || !response.body) {
       const data = await parseJson(response);
+      throwIfAborted(signal);
       const result = toClientResponse(data, fallback);
-      if (result.text) onText(result.text);
+      if (result.text) emitText(result.text);
       return result;
     }
 
     const reader = response.body.getReader();
+    const cancelReader = () => {
+      reader.cancel().catch(() => undefined);
+    };
+    signal?.addEventListener("abort", cancelReader, { once: true });
     const decoder = new TextDecoder();
     let buffer = "";
     let accumulatedText = "";
@@ -213,14 +252,14 @@ export const getGeminiStreamingResponsePayload = async (
 
       if (parsed.event === "delta") {
         accumulatedText += data.text as string;
-        onText(accumulatedText);
+        emitText(accumulatedText);
         return;
       }
 
       if (parsed.event === "reset") {
         accumulatedText = "";
         recommendations = [];
-        onText("");
+        emitText("");
         return;
       }
 
@@ -236,7 +275,16 @@ export const getGeminiStreamingResponsePayload = async (
     };
 
     while (true) {
-      const { value, done } = await reader.read();
+      throwIfAborted(signal);
+      let chunk: ReadableStreamReadResult<Uint8Array>;
+      try {
+        chunk = await reader.read();
+      } catch (error) {
+        throwIfAborted(signal);
+        throw error;
+      }
+      throwIfAborted(signal);
+      const { value, done } = chunk;
       buffer = (buffer + decoder.decode(value, { stream: !done })).replace(/\r\n/g, "\n");
 
       let boundary = buffer.indexOf("\n\n");
@@ -250,6 +298,9 @@ export const getGeminiStreamingResponsePayload = async (
       if (done) break;
     }
 
+    signal?.removeEventListener("abort", cancelReader);
+    throwIfAborted(signal);
+
     const tail = buffer.trim();
     if (tail) handleBlock(tail);
 
@@ -258,7 +309,7 @@ export const getGeminiStreamingResponsePayload = async (
     }
 
     if (streamError) {
-      onText(streamError);
+      emitText(streamError);
       return { text: streamError, recommendations: [] };
     }
 
@@ -275,6 +326,7 @@ export const getGeminiStreamingResponsePayload = async (
       recommendations,
     };
   } catch (error) {
+    if (isAthenaStreamAbort(error, signal)) throw new AthenaStreamAbortedError();
     console.error("Gemini streaming proxy error:", error);
     throw error;
   }

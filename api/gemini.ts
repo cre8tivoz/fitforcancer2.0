@@ -180,9 +180,33 @@ const validateRequestBody = (body: GeminiRequestBody): string | null => {
     if (body.cancerType && ctxCancer && body.cancerType !== ctxCancer) {
       return "Conflicting cancer context";
     }
+    if (!isValidExcludedIdList(body.context.excludedMovementIds) || !isValidExcludedIdList(body.context.excludedRecipeIds)) {
+      return "Invalid context";
+    }
   }
   return null;
 };
+
+// Client-supplied swap exclusions are catalogue IDs only: short numeric strings
+// in a bounded list. Anything else is rejected rather than forwarded.
+const MAX_EXCLUDED_IDS = 50;
+const EXCLUDED_ID_PATTERN = /^[0-9]{1,4}$/;
+const isValidExcludedIdList = (value: unknown): boolean =>
+  value === undefined ||
+  value === null ||
+  (Array.isArray(value) &&
+    value.length <= MAX_EXCLUDED_IDS &&
+    value.every((id) => typeof id === "string" && EXCLUDED_ID_PATTERN.test(id)));
+
+export interface ClientRecommendationExclusions {
+  movement: string[];
+  recipe: string[];
+}
+
+export const clientExclusionsFrom = (context: ChatContext | undefined): ClientRecommendationExclusions => ({
+  movement: Array.isArray(context?.excludedMovementIds) ? [...new Set(context!.excludedMovementIds)] : [],
+  recipe: Array.isArray(context?.excludedRecipeIds) ? [...new Set(context!.excludedRecipeIds)] : [],
+});
 
 // Do not let a caller choose a recommendation band independently of its
 // numeric score. The client still sends the display value for compatibility,
@@ -333,6 +357,7 @@ export const executeBoundedRecommendationCalls = (
   previousRecommendationRefs: RecommendationRef[] = [],
   defaultCount = 3,
   recipeConstraints: RecipeConstraints = {},
+  clientExclusions: ClientRecommendationExclusions = { movement: [], recipe: [] },
 ) => {
   const seenDomains = new Set<string>();
   const recommendationRefs: RecommendationRef[] = [];
@@ -362,12 +387,24 @@ export const executeBoundedRecommendationCalls = (
       }
 
       try {
-        const args = (call.name === "recommend_movement" || call.name === "recommend_recipe") && !Number.isInteger(call.args?.count)
+        const countedArgs = (call.name === "recommend_movement" || call.name === "recommend_recipe") && !Number.isInteger(call.args?.count)
           ? { ...call.args, count: defaultCount }
           : call.args;
+        // A client swap exclusion for this domain is enforced whether or not
+        // the model remembered to set avoid_previous.
+        const domainExclusions =
+          call.name === "recommend_movement"
+            ? clientExclusions.movement.map((id) => ({ kind: "movement" as const, id }))
+            : call.name === "recommend_recipe"
+              ? clientExclusions.recipe.map((id) => ({ kind: "recipe" as const, id }))
+              : [];
+        const args = domainExclusions.length > 0 ? { ...countedArgs, avoid_previous: true } : countedArgs;
+        const exclusionRefs = domainExclusions.length > 0
+          ? dedupeRecommendationRefs([...previousRecommendationRefs, ...domainExclusions])
+          : previousRecommendationRefs;
         execution = Object.keys(recipeConstraints).length
-          ? executeTool(call.name, args, fatigueZone, previousRecommendationRefs, recipeConstraints)
-          : executeTool(call.name, args, fatigueZone, previousRecommendationRefs);
+          ? executeTool(call.name, args, fatigueZone, exclusionRefs, recipeConstraints)
+          : executeTool(call.name, args, fatigueZone, exclusionRefs);
         if (isRecommendationDomain) successfulRecommendationOperations += 1;
       } catch {
         if (isRecommendationDomain) failedRecommendationOperations += 1;
@@ -614,6 +651,7 @@ const handleSdkJsonRequest = async (
       collectPreviousRecommendationRefs(body.history!),
       baseline.suggestionCount,
       deriveRecipeConstraints(body.history!),
+      clientExclusionsFrom(body.context),
     );
     if (execution.allRecommendationExecutionsFailed) {
       diagnostics.errorCategory = "upstream";
@@ -738,6 +776,7 @@ const handleSdkStreamingRequest = async (
       collectPreviousRecommendationRefs(body.history!),
       baseline.suggestionCount,
       deriveRecipeConstraints(body.history!),
+      clientExclusionsFrom(body.context),
     );
     if (execution.allRecommendationExecutionsFailed) {
       diagnostics.errorCategory ??= "invalid-response";
@@ -980,6 +1019,7 @@ const handleStreamingRequest = async (
       collectPreviousRecommendationRefs(body.history!),
       baseline.suggestionCount,
       deriveRecipeConstraints(body.history!),
+      clientExclusionsFrom(body.context),
     );
 
     if (allRecommendationExecutionsFailed) {
@@ -1162,7 +1202,8 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
         executeAthenaRecommendationTool,
         collectPreviousRecommendationRefs(body.history!),
         baseline.suggestionCount,
-      deriveRecipeConstraints(body.history!),
+        deriveRecipeConstraints(body.history!),
+        clientExclusionsFrom(body.context),
       );
       const functionResponseParts = boundedExecution.functionResponseParts;
       recommendationRefs = boundedExecution.recommendationRefs;

@@ -34,7 +34,7 @@ const renderPreviewRoute = (initialEntries = ['/preview/athena']) => {
 };
 
 describe('ATHENA Stage 1 mobile design preview (/preview/athena)', () => {
-  it('renders a calm first-visit welcome without calling Gemini and keeps live / and /assistant intact', async () => {
+  it('renders a calm first-visit welcome without calling Gemini and keeps live / intact beside the Stage 2 /assistant', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
@@ -67,7 +67,8 @@ describe('ATHENA Stage 1 mobile design preview (/preview/athena)', () => {
 
     cleanup();
     renderPreviewRoute(['/assistant']);
-    expect(screen.getByRole('button', { name: /set fatigue score to 8/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Athena' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /preview scenarios/i })).not.toBeInTheDocument();
   });
 
   it('shows a bright lime logo hint with a pointer, closes on × or menu tap, and fades after ten seconds', async () => {

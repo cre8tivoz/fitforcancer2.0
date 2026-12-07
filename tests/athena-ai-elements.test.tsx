@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -25,8 +25,13 @@ const renderAthena = () =>
     </MemoryRouter>,
   );
 
+const checkIn = async (user: ReturnType<typeof userEvent.setup>, score: number) => {
+  await user.click(screen.getByRole('button', { name: /^Energy Bank/ }));
+  await user.click(screen.getByRole('button', { name: `Set fatigue score to ${score}` }));
+};
+
 describe('ATHENA AI Elements chat surface', () => {
-  it('renders an accessible conversation region and keeps catalogue recommendations inside the reply', async () => {
+  it('renders an accessible conversation region and keeps catalogue recommendations inside the reply as compact cards', async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
@@ -39,17 +44,17 @@ describe('ATHENA AI Elements chat surface', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     renderAthena();
+    await checkIn(user, 1);
 
-    await user.click(screen.getByRole('button', { name: 'Set fatigue score to 1' }));
+    expect(screen.getByRole('textbox', { name: /message athena/i }).tagName).toBe('TEXTAREA');
 
-    expect(screen.getByRole('log', { name: /ATHENA conversation/i })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: /message ATHENA/i }).tagName).toBe('TEXTAREA');
-
-    await user.click(screen.getByRole('button', { name: 'Movement' }));
+    await user.type(screen.getByRole('textbox', { name: /message athena/i }), 'Could you suggest one movement?{Enter}');
 
     expect(await screen.findByText(/Green-day option already in Fit for Cancer/i)).toBeInTheDocument();
-    expect(screen.getByText('Brisk Walking')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /open in movement/i })).toBeInTheDocument();
+    expect(screen.getByRole('log', { name: /ATHENA conversation/i })).toBeInTheDocument();
+    const suggestions = screen.getByLabelText(/athena suggestions from fit for cancer/i);
+    expect(within(suggestions).getByText('Brisk Walking')).toBeInTheDocument();
+    expect(within(suggestions).getByRole('button', { name: /view movement: brisk walking/i })).toBeInTheDocument();
   });
 
   it('uses Enter to send and Shift+Enter to keep writing a multiline draft', async () => {
@@ -62,9 +67,8 @@ describe('ATHENA AI Elements chat surface', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     renderAthena();
-    await user.click(screen.getByRole('button', { name: 'Set fatigue score to 1' }));
 
-    const input = screen.getByRole('textbox', { name: /message ATHENA/i });
+    const input = screen.getByRole('textbox', { name: /message athena/i });
     await user.type(input, 'First line{Shift>}{Enter}{/Shift}second line');
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -76,7 +80,7 @@ describe('ATHENA AI Elements chat surface', () => {
     expect(await screen.findByText('Got it.')).toBeInTheDocument();
   });
 
-  it('keeps the composer focused and editable while ATHENA is responding', async () => {
+  it('keeps the composer focused and editable while Athena is responding', async () => {
     const user = userEvent.setup();
     let resolveFetch: ((value: unknown) => void) | undefined;
     const fetchMock = vi.fn().mockImplementation(
@@ -87,9 +91,8 @@ describe('ATHENA AI Elements chat surface', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     renderAthena();
-    await user.click(screen.getByRole('button', { name: 'Set fatigue score to 1' }));
 
-    const input = screen.getByRole('textbox', { name: /message ATHENA/i });
+    const input = screen.getByRole('textbox', { name: /message athena/i });
     await user.type(input, 'First question{Enter}');
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
@@ -133,15 +136,14 @@ describe('ATHENA AI Elements chat surface', () => {
     expect(log.parentElement?.contains(jump)).toBe(true);
   });
 
-  it('keeps the existing voice control and send-state semantics in the new composer', async () => {
+  it('keeps the send-state semantics in the composer without a score gate', async () => {
     const user = userEvent.setup();
     renderAthena();
 
-    await user.click(screen.getByRole('button', { name: 'Set fatigue score to 1' }));
-
-    const input = screen.getByRole('textbox', { name: /message ATHENA/i });
+    const input = screen.getByRole('textbox', { name: /message athena/i });
     const send = screen.getByRole('button', { name: /send message to ATHENA/i });
 
+    expect(input).toBeEnabled();
     expect(send).toBeDisabled();
     await user.type(input, 'Something useful');
     expect(send).toBeEnabled();

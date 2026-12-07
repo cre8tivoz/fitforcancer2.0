@@ -33,10 +33,27 @@ const recommendationExportLines = (recommendation: AthenaRecommendationRef): str
   ];
 };
 
-export const buildConversationExportText = (messages: ChatMessage[], exportedAt = formatDate()): string => {
+export interface ConversationExportOptions {
+  /** Label the file as practice content from the /preview/athena design harness. */
+  practice?: boolean;
+}
+
+export const PRACTICE_EXPORT_NOTICE = [
+  'PRACTICE CONTENT — DESIGN PREVIEW',
+  'This transcript comes from the Fit for Cancer design preview (/preview/athena).',
+  'Its replies are scripted examples, not real Athena answers or health advice,',
+  'and it does not reflect your Energy Bank or saved check-ins.',
+];
+
+export const buildConversationExportText = (
+  messages: ChatMessage[],
+  exportedAt = formatDate(),
+  options: ConversationExportOptions = {},
+): string => {
   const lines: string[] = [
-    'Fit For Cancer — Conversation Export',
+    options.practice ? 'Fit For Cancer — PRACTICE Conversation Export (design preview)' : 'Fit For Cancer — Conversation Export',
     `Exported: ${exportedAt}`,
+    ...(options.practice ? ['', ...PRACTICE_EXPORT_NOTICE] : []),
     '',
     '─'.repeat(60),
     '',
@@ -60,17 +77,21 @@ export const buildConversationExportText = (messages: ChatMessage[], exportedAt 
     lines.push('');
   }
 
+  if (options.practice) {
+    lines.push('END OF PRACTICE CONTENT — scripted design preview, not health advice.');
+  }
+
   return lines.join('\n');
 };
 
-export const exportConversationAsText = (messages: ChatMessage[]): void => {
+export const exportConversationAsText = (messages: ChatMessage[], options: ConversationExportOptions = {}): void => {
   if (messages.length === 0) return;
 
-  const blob = new Blob([buildConversationExportText(messages)], { type: 'text/plain' });
+  const blob = new Blob([buildConversationExportText(messages, undefined, options)], { type: 'text/plain' });
   const objectUrl = URL.createObjectURL(blob);
   const downloadLink = document.createElement('a');
   downloadLink.href = objectUrl;
-  downloadLink.download = 'FitForCancer_Conversation.txt';
+  downloadLink.download = options.practice ? 'FitForCancer_PRACTICE_Preview_Conversation.txt' : 'FitForCancer_Conversation.txt';
   downloadLink.style.display = 'none';
   document.body.appendChild(downloadLink);
   downloadLink.click();

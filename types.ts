@@ -82,4 +82,11 @@ export interface ChatContext {
   fatigueZone: '🟢 Green' | '🟡 Yellow' | '🔴 Red' | null;
   isMyelomaPatient: boolean;
   cancerType?: CancerTypeOption;
+  /**
+   * Catalogue IDs already shown in this session that a swap request ("another
+   * movement") must not repeat. Derived by the client from completed turns and
+   * enforced by the server's recommendation tools on every transport.
+   */
+  excludedMovementIds?: string[];
+  excludedRecipeIds?: string[];
 }

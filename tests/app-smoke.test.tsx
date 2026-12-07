@@ -96,47 +96,42 @@ describe("App.tsx — smoke", () => {
     expect(screen.getByText("Hydrating Watermelon & Mint Cooler")).toBeInTheDocument();
   });
 
-  it("locks an ATHENA fatigue score without calling Gemini and shares it with the app", async () => {
+  it("records an Athena check-in without calling Gemini and shares it with the app", async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     renderWithRouter("/assistant");
 
+    await user.click(screen.getByRole("button", { name: /^Energy Bank/ }));
     await user.click(screen.getByRole("button", { name: /set fatigue score to 8/i }));
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Change fatigue score" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Nutrition" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Movement" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Just a chat" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Energy Bank, currently 8 out of 10" })).toBeInTheDocument();
+    const history = JSON.parse(window.localStorage.getItem("energy_history") || "[]");
+    expect(history).toHaveLength(1);
+    expect(history[0]).toMatchObject({ score: 8, note: "" });
+    expect(Number(window.localStorage.getItem("fit-for-cancer-fatigue-recorded-at"))).toBeGreaterThan(0);
 
+    await user.click(screen.getByRole("button", { name: /open fit for cancer menu/i }));
+    await user.click(screen.getByRole("menuitem", { name: /browse movement/i }));
     await user.click(within(nav()).getByText("Home"));
     expect(screen.getByText(/Red Zone Active/i)).toBeInTheDocument();
   });
 
-  it("preserves the current fatigue score until a replacement is selected", async () => {
+  it("re-tapping today's current score does not add a duplicate Energy Bank entry", async () => {
     const user = userEvent.setup();
     renderWithRouter("/assistant");
 
+    await user.click(screen.getByRole("button", { name: /^Energy Bank/ }));
     await user.click(screen.getByRole("button", { name: /set fatigue score to 8/i }));
-    await user.click(screen.getByRole("button", { name: /change fatigue score/i }));
+    await user.click(screen.getByRole("button", { name: /^Energy Bank/ }));
+    await user.click(screen.getByRole("button", { name: /set fatigue score to 8/i }));
 
-    expect(screen.getByText(/Update Your Fatigue \(currently 8\/10\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/current 8\/10 stays active until you choose a replacement/i)).toBeInTheDocument();
-
-    const historyBefore = JSON.parse(window.localStorage.getItem("energy_history") || "[]");
-    expect(historyBefore).toHaveLength(1);
-    expect(historyBefore[0]).toMatchObject({ score: 8 });
-
-    await user.click(within(nav()).getByText("Home"));
-    expect(screen.getByText(/Red Zone Active/i)).toBeInTheDocument();
-
-    const historyAfter = JSON.parse(window.localStorage.getItem("energy_history") || "[]");
-    expect(historyAfter).toHaveLength(1);
-    expect(historyAfter[0]).toMatchObject({ score: 8 });
+    const history = JSON.parse(window.localStorage.getItem("energy_history") || "[]");
+    expect(history).toHaveLength(1);
   });
 
-  it("sends the first real ATHENA message with the selected energy context", async () => {
+  it("sends a real Athena message with the fresh fatigue context", async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
@@ -147,10 +142,11 @@ describe("App.tsx — smoke", () => {
 
     renderWithRouter("/assistant");
 
+    await user.click(screen.getByRole("button", { name: /^Energy Bank/ }));
     await user.click(screen.getByRole("button", { name: /set fatigue score to 8/i }));
     expect(fetchMock).not.toHaveBeenCalled();
 
-    await user.type(screen.getByRole("textbox", { name: /message ATHENA/i }), "Post chemo fatigue");
+    await user.type(screen.getByRole("textbox", { name: /message athena/i }), "Post chemo fatigue");
     await user.click(screen.getByRole("button", { name: /send message to ATHENA/i }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
@@ -162,50 +158,17 @@ describe("App.tsx — smoke", () => {
 
     const history = JSON.parse(window.localStorage.getItem("energy_history") || "[]");
     expect(history).toHaveLength(1);
-    expect(history[0]).toMatchObject({ score: 8, note: "" });
   });
 
-  it("freezes energy changes and reset while an ATHENA response is pending", async () => {
-    const user = userEvent.setup();
-    let resolveFetch!: (value: unknown) => void;
-    const fetchMock = vi.fn().mockImplementation(
-      () => new Promise((resolve) => {
-        resolveFetch = resolve;
-      }),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-
+  it("renders /assistant on its own with the three-element Athena header, outside the six-tab layout", () => {
     renderWithRouter("/assistant");
 
-    await user.click(screen.getByRole("button", { name: /set fatigue score to 8/i }));
-    await user.click(screen.getByRole("button", { name: /change fatigue score/i }));
-    await user.type(screen.getByRole("textbox", { name: /message ATHENA/i }), "I feel wiped out today");
-    await user.click(screen.getByRole("button", { name: /send message to ATHENA/i }));
-
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    expect(screen.getByRole("button", { name: /change fatigue score/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /set fatigue score to 4/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /reset ATHENA conversation/i })).toBeDisabled();
-
-    resolveFetch({
-      ok: true,
-      status: 200,
-      json: async () => ({ text: "Let's keep today simple." }),
-    });
-
-    expect(await screen.findByText(/keep today simple/i)).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("button", { name: /set fatigue score to 4/i })).not.toBeDisabled());
-  });
-
-  it("explains who ATHENA is and how she is tuned", async () => {
-    const user = userEvent.setup();
-    renderWithRouter("/assistant");
-
-    await user.click(screen.getByText("Who is ATHENA?"));
-
-    expect(screen.getByText(/Greek mythology/i)).toBeInTheDocument();
-    expect(screen.getByText(/wisdom and practical strategy/i)).toBeInTheDocument();
-    expect(screen.getByText(/sources come forward when you ask/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Athena" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /open fit for cancer menu/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Energy Bank/ })).toBeInTheDocument();
+    // Not double-wrapped inside the old Layout navigation and footer.
+    expect(document.querySelector("nav.sticky")).toBeNull();
+    expect(screen.queryByText("Evidence & Resources")).not.toBeInTheDocument();
   });
 
   it("clears saved browser data from Resources", async () => {

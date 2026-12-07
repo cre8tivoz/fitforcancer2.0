@@ -8,7 +8,11 @@ import {
   recommendMovements,
   recommendRecipes,
 } from '../../utils/athenaRecommendations';
-import { detectFatigueScore, FatigueZone, getFatigueZone } from '../../utils/fatigueScore';
+import { FatigueZone, getFatigueZone } from '../../utils/fatigueScore';
+import {
+  extractCurrentFatigueScore,
+  isTopicPivotToPlainChat as isSharedTopicPivot,
+} from '../../utils/athenaTurnIntent';
 
 export type Stage1ScenarioId =
   | 'first-visit'
@@ -387,51 +391,19 @@ export const getStage1ScenarioPreset = (scenarioId: Stage1ScenarioId): Stage1Sce
   }
 };
 
-export const isTopicPivotToPlainChat = (text: string): boolean =>
-  /\b(?:forget\s+(?:food|eating|recipes?|movement|exercise|recommendations?)|just\s+(?:want\s+to\s+)?(?:talk|chat)|actually,?\s+i\s+just\s+want\s+to\s+talk|never\s*mind\s+(?:food|eating|movement)|skip\s+(?:the\s+)?(?:food|movement|cards?))\b/i.test(
-    text,
-  );
+// Shared with the live /assistant route so the preview can never be looser
+// than production about what counts as a fatigue score or a topic pivot.
+export const isTopicPivotToPlainChat = (text: string): boolean => isSharedTopicPivot(text);
 
-const isHistoricalOrHypotheticalScoreMention = (text: string): boolean =>
-  /\b(?:yesterday|last\s+(?:night|week|month|time)|earlier|previously|used\s+to|days?\s+ago|tomorrow|next\s+week|if\s+i\s+(?:hit|get|reach|feel|drop)|might\s+be|could\s+be|would\s+be|was\s+(?:at\s+|about\s+|around\s+)?(?:10|[0-9]))\b/i.test(
-    text,
-  );
-
+/**
+ * Only a clear statement of the person's current fatigue counts. Quantities
+ * ("2 recipes", "about 5 minutes"), ratings of other things ("the soup was
+ * 8/10") and historical or hypothetical numbers never become a score.
+ */
 export const extractIntentionalCurrentFatigueScore = (
   text: string,
   isPendingScoreReply: boolean,
-): number | null => {
-  if (!text.trim() || isHistoricalOrHypotheticalScoreMention(text)) {
-    return null;
-  }
-
-  const standard = detectFatigueScore(text);
-  if (standard !== null) return standard;
-
-  if (isPendingScoreReply && !isTopicPivotToPlainChat(text)) {
-    const conversationalMatch =
-      text.match(
-        /^(?:it\s+is\s+|i\s+am\s+|i'm\s+|feeling\s+|maybe\s+|probably\s+|roughly\s+|about\s+|around\s+|say\s+|like\s+|a\s+|an\s+)*(10|[0-9])\b/i,
-      ) ??
-      text.match(
-        /\b(?:it(?:'s|\s+is)|i(?:'m|\s+am)|feeling|about|around|roughly|at)\s+(?:a\s+|an\s+)?(10|[0-9])\b/i,
-      );
-    if (conversationalMatch) {
-      const value = Number.parseInt(conversationalMatch[1], 10);
-      if (value >= 0 && value <= 10) return value;
-    }
-  }
-
-  const explicitUpdateMatch = text.match(
-    /\b(?:change|update|set)\s+(?:my\s+)?(?:fatigue|score|energy)\s*(?:to|at)?\s*(10|[0-9])\b/i,
-  );
-  if (explicitUpdateMatch) {
-    const value = Number.parseInt(explicitUpdateMatch[1], 10);
-    if (value >= 0 && value <= 10) return value;
-  }
-
-  return null;
-};
+): number | null => extractCurrentFatigueScore(text, { awaitingScore: isPendingScoreReply });
 
 export interface ParsedRequestIntent {
   wantsMovement: boolean;
@@ -516,10 +488,17 @@ export const buildDeterministicPreviewReply = ({
   history,
   forceSwap = false,
   overrideIntent,
+  constraintHistory,
 }: {
   prompt: string;
   score: number | null;
   history: readonly PreviewTurnMessage[];
+  /**
+   * User turns whose food restrictions must apply. Defaults to `history`; a
+   * retry passes the whole transcript so a restriction typed after the
+   * interruption ("Also no nuts") is still honoured.
+   */
+  constraintHistory?: readonly PreviewTurnMessage[];
   forceSwap?: boolean;
   overrideIntent?: {
     wantsMovement: boolean;
@@ -604,7 +583,10 @@ export const buildDeterministicPreviewReply = ({
   const recipeExclusions =
     intent.wantsRecipe && (intent.isSwap || forceSwap) ? excludedRecipeIds : [];
 
-  const userHistory = [...history.filter((m) => m.role === 'user').map((m) => ({ role: 'user', content: m.content })), { role: 'user', content: prompt }];
+  const userHistory = [
+    ...(constraintHistory ?? history).filter((m) => m.role === 'user').map((m) => ({ role: 'user', content: m.content })),
+    { role: 'user', content: prompt },
+  ];
   const constraints = deriveRecipeConstraints(userHistory);
 
   const recommendations: AthenaRecommendationRef[] = [];

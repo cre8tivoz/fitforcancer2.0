@@ -20,7 +20,7 @@ const RecipeDetailContent: React.FC<RecipeDetailContentProps> = ({
   closeButtonRef,
 }) => {
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white">
       <div className="relative h-48 shrink-0 sm:h-64">
         <img
           src={recipe.imageUrl}
@@ -64,7 +64,7 @@ const RecipeDetailContent: React.FC<RecipeDetailContentProps> = ({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-5 sm:space-y-8 sm:p-8">
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain bg-white p-5 sm:space-y-8 sm:p-8">
         <div id={benefitId} className="rounded-2xl border border-neon-blue/20 bg-neon-blue/5 p-4">
           <div className="mb-2 flex items-center gap-2">
             <Info className="h-4 w-4 text-[color:var(--color-primary)]" aria-hidden="true" />

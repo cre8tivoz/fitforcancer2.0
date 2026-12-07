@@ -1,0 +1,144 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import handler, { clientExclusionsFrom, executeBoundedRecommendationCalls } from "../api/gemini";
+import { executeAthenaRecommendationTool } from "../utils/athenaRecommendations";
+
+const sse = (payload: unknown) => new Response(`data: ${JSON.stringify(payload)}\n\n`, {
+  status: 200,
+  headers: { "Content-Type": "text/event-stream" },
+});
+const json = (payload: unknown) => new Response(JSON.stringify(payload), {
+  status: 200,
+  headers: { "Content-Type": "application/json" },
+});
+const candidate = (parts: unknown[], finishReason = "STOP") => ({
+  candidates: [{ content: { role: "model", parts }, finishReason }],
+});
+
+const makeStreamingResponse = () => {
+  const out: { status?: number; body?: any; chunks: string[] } = { chunks: [] };
+  return {
+    out,
+    res: {
+      status: (code: number) => ({ json: (body: unknown) => { out.status = code; out.body = body; } }),
+      setHeader: () => undefined,
+      write: (chunk: string) => { out.chunks.push(chunk); },
+      end: () => undefined,
+      flushHeaders: () => undefined,
+    },
+  };
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.ATHENA_TRANSPORT;
+});
+
+describe("deterministic swap exclusions", () => {
+  it("excludes client-supplied movement IDs even when the model forgets avoid_previous", () => {
+    const result = executeBoundedRecommendationCalls(
+      [{ id: "move", name: "recommend_movement", args: { count: 1 } }],
+      "🔴 Red",
+      executeAthenaRecommendationTool,
+      [],
+      3,
+      {},
+      { movement: ["16", "17"], recipe: [] },
+    );
+    expect(result.recommendationRefs).toEqual([{ kind: "movement", id: "18" }]);
+  });
+
+  it("scopes exclusions to the requested domain and leaves the recipe choice alone", () => {
+    const result = executeBoundedRecommendationCalls(
+      [
+        { id: "move", name: "recommend_movement", args: { count: 1 } },
+        { id: "food", name: "recommend_recipe", args: { count: 1 } },
+      ],
+      "🔴 Red",
+      executeAthenaRecommendationTool,
+      [],
+      3,
+      {},
+      { movement: ["16"], recipe: [] },
+    );
+    expect(result.recommendationRefs).toEqual([
+      { kind: "movement", id: "17" },
+      { kind: "recipe", id: "10" },
+    ]);
+  });
+
+  it("reports an exhausted band instead of repeating an old card", () => {
+    const red = ["16", "17", "18", "19", "20", "21"];
+    const result = executeBoundedRecommendationCalls(
+      [{ id: "move", name: "recommend_movement", args: { count: 1 } }],
+      "🔴 Red",
+      executeAthenaRecommendationTool,
+      [],
+      3,
+      {},
+      { movement: red, recipe: [] },
+    );
+    expect(result.recommendationRefs).toEqual([]);
+    expect(result.functionResponseParts[0].functionResponse.response).toMatchObject({ status: "no_new_results" });
+  });
+
+  it("only accepts short numeric catalogue IDs from the client", () => {
+    expect(clientExclusionsFrom({ fatigueScore: 7, fatigueZone: null, isMyelomaPatient: false, excludedRecipeIds: ["3", "3"] }))
+      .toEqual({ movement: [], recipe: ["3"] });
+  });
+
+  it("rejects malformed exclusion lists before any provider call", async () => {
+    process.env.GEMINI_API_KEY = "synthetic-test-key";
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const output = makeStreamingResponse();
+    await handler({
+      method: "POST",
+      headers: { "x-forwarded-for": "10.9.0.1" },
+      body: {
+        history: [{ role: "user", content: "Another movement please" }],
+        context: { fatigueScore: 7, excludedMovementIds: ["<script>"] },
+      },
+    } as any, output.res as any);
+    expect(output.out.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each(["legacy", "sdk"] as const)("enforces client exclusions end to end on the %s transport", async (transport) => {
+    process.env.GEMINI_API_KEY = "synthetic-test-key";
+    if (transport === "sdk") process.env.ATHENA_TRANSPORT = "sdk";
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    let call = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (!url.includes("generativelanguage.googleapis.com")) throw new Error(`Unexpected route ${url}`);
+      call += 1;
+      const toolCall = candidate([{ functionCall: { id: "movement-call", name: "recommend_movement", args: { count: 1 } } }]);
+      const text = candidate([{ text: "Here is a different gentle movement." }]);
+      if (url.includes(":streamGenerateContent")) return sse(call === 1 ? toolCall : text);
+      return json(call === 1 ? toolCall : text);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const output = makeStreamingResponse();
+    await handler({
+      method: "POST",
+      headers: { accept: "text/event-stream", "x-forwarded-for": `10.9.1.${transport === "sdk" ? 2 : 3}` },
+      body: {
+        history: [
+          { role: "user", content: "One gentle movement please" },
+          { role: "model", content: "Try Diaphragmatic Breathing.", recommendations: [{ kind: "movement", id: "16" }] },
+          { role: "user", content: "Another movement please" },
+        ],
+        context: { fatigueScore: 7, excludedMovementIds: ["16", "17"] },
+      },
+    } as any, output.res as any);
+
+    const done = output.out.chunks.find((chunk) => chunk.startsWith("event: done"));
+    expect(done).toBeDefined();
+    expect(done).toContain('{"kind":"movement","id":"18"}');
+    expect(done).not.toContain('"id":"16"');
+    expect(done).not.toContain('"id":"17"');
+  });
+});

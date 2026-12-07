@@ -115,6 +115,9 @@ The carer summary PDF opens in a new tab (`openCaregiverPdfInNewTab` in `utils/c
 
 ## Build order and sign-off
 
+> **Status (Dec 2026):** Stage 1 merged. Stage 2 is implemented on `/assistant`: the Stage 1 shell (3-element header, compact cards, shared opaque detail sheet), score freshness with one-tap confirm, free-text pending-score resolution, client-passed swap exclusions enforced on both transports, `AbortController` cancellation on score change and clear, and tab-scoped `sessionStorage` recovery (see `docs/athena-architecture.md`). `/` is unchanged; `/preview/athena` remains for the Stage 1 tests. The on-device iOS screen-lock check is still to be done by hand.
+
+
 | Stage | Evidence to bring back |
 |---|---|
 | 1. Mobile design preview | Clickable first visit, returning visit, vent-only conversation, two-card reply, open detail, changed fatigue and connection failure. Try finding a recipe and an Australian support resource without typing. Record where someone hesitates or loses their place. |

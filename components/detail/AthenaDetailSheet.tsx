@@ -239,11 +239,16 @@ const AthenaDetailSheet: React.FC<AthenaDetailSheetProps> = ({
             aria-modal="true"
             aria-labelledby={titleId}
             aria-describedby={descriptionId}
-            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.99 }}
-            animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.99 }}
+            // The sheet surface itself never animates opacity: iOS Safari can
+            // leave a composited layer partly transparent, letting chat cards
+            // show faintly through the instructions. Only the backdrop fades.
+            initial={prefersReducedMotion ? false : { y: 12 }}
+            animate={prefersReducedMotion ? undefined : { y: 0 }}
+            exit={prefersReducedMotion ? undefined : { y: 12 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="relative flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl outline-none sm:h-auto sm:max-h-[90dvh] sm:max-w-2xl sm:rounded-3xl sm:pb-0"
+            style={{ opacity: 1, backgroundColor: '#ffffff' }}
+            data-testid="athena-detail-surface"
+            className="relative isolate flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden bg-white opacity-100 pb-[env(safe-area-inset-bottom)] shadow-2xl outline-none sm:h-auto sm:max-h-[90dvh] sm:max-w-2xl sm:rounded-3xl sm:pb-0"
           >
             {recipe && (
               <RecipeDetailContent

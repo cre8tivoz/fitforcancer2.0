@@ -39,7 +39,7 @@ const MovementDetailContent: React.FC<MovementDetailContentProps> = ({
   const imageUrl = getMovementImage(movement);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white">
       <div className={`relative shrink-0 ${imageUrl ? 'h-48 sm:h-60' : 'bg-[color:var(--color-nav)] pt-14'}`}>
         {imageUrl && (
           <img
@@ -88,7 +88,7 @@ const MovementDetailContent: React.FC<MovementDetailContentProps> = ({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-5 sm:space-y-7 sm:p-8">
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain bg-white p-5 sm:space-y-7 sm:p-8">
         <section aria-labelledby={titleId}>
           <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-500">
             How to do it
@@ -101,7 +101,7 @@ const MovementDetailContent: React.FC<MovementDetailContentProps> = ({
         <section className="space-y-4 border-t border-slate-100 pt-5" aria-label={`Why ${movement.title} may help`}>
           <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500">Why it may help</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+            <div className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-4">
               <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-primary)]/10 text-[color:var(--color-primary)]">
                 <Brain className="h-4 w-4" aria-hidden="true" />
               </span>
@@ -110,7 +110,7 @@ const MovementDetailContent: React.FC<MovementDetailContentProps> = ({
                 <p className="mt-1 text-sm leading-relaxed text-slate-700">{movement.mentalWellbeingBenefit}</p>
               </div>
             </div>
-            <div className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+            <div className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-4">
               <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-tertiary)]/10 text-[color:var(--color-tertiary)]">
                 <Dumbbell className="h-4 w-4" aria-hidden="true" />
               </span>

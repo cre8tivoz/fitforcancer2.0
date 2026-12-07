@@ -18,6 +18,8 @@ export interface AthenaStage1PreviewState {
   zone: FatigueZone | null;
   isStale: boolean;
   staleLabel: string | null;
+  /** The person chose "Skip" — hide the stale-score card, but the score stays stale. */
+  checkInSkipped: boolean;
   hasStartedConversation: boolean;
   messages: PreviewTurnMessage[];
   draft: string;
@@ -42,6 +44,7 @@ export const useAthenaStage1Preview = (): AthenaStage1PreviewState => {
   const [zone, setZone] = useState<FatigueZone | null>(initialPreset.zone);
   const [isStale, setIsStale] = useState<boolean>(initialPreset.isStale);
   const [staleLabel, setStaleLabel] = useState<string | null>(initialPreset.staleLabel);
+  const [checkInSkipped, setCheckInSkipped] = useState(false);
   const [hasStartedConversation, setHasStartedConversation] = useState<boolean>(
     initialPreset.hasStartedConversation,
   );
@@ -84,6 +87,7 @@ export const useAthenaStage1Preview = (): AthenaStage1PreviewState => {
     setZone(preset.zone);
     setIsStale(preset.isStale);
     setStaleLabel(preset.staleLabel);
+    setCheckInSkipped(false);
     setHasStartedConversation(preset.hasStartedConversation);
     setMessages(preset.messages);
     setDraft(preset.draft);
@@ -143,6 +147,7 @@ export const useAthenaStage1Preview = (): AthenaStage1PreviewState => {
       setZone(nextZone);
       setIsStale(false);
       setStaleLabel(null);
+      setCheckInSkipped(false);
       recordEnergyCheckInOnce(checkInKey, nextScore);
 
       if (pendingRequest) {
@@ -183,8 +188,9 @@ export const useAthenaStage1Preview = (): AthenaStage1PreviewState => {
   }, [score, selectScore]);
 
   const skipCheckIn = useCallback(() => {
-    setIsStale(false);
-    setStaleLabel(null);
+    // Skipping must never promote yesterday's score to today's: the score
+    // stays stale (and keeps its age label); only the prompt is dismissed.
+    setCheckInSkipped(true);
     setPendingRequest(null);
 
     if (hasStartedConversation) {
@@ -346,6 +352,8 @@ export const useAthenaStage1Preview = (): AthenaStage1PreviewState => {
         prompt,
         score: effectiveScore,
         history: priorMessages,
+        // Restrictions typed after the interruption still apply on retry.
+        constraintHistory: messages,
       });
 
       const updated = [...messages];
@@ -368,6 +376,7 @@ export const useAthenaStage1Preview = (): AthenaStage1PreviewState => {
     setZone(null);
     setIsStale(false);
     setStaleLabel(null);
+    setCheckInSkipped(false);
     setHasStartedConversation(false);
     setMessages([]);
     setDraft('');
@@ -381,6 +390,7 @@ export const useAthenaStage1Preview = (): AthenaStage1PreviewState => {
     zone,
     isStale,
     staleLabel,
+    checkInSkipped,
     hasStartedConversation,
     messages,
     draft,

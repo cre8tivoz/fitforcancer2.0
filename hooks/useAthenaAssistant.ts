@@ -171,9 +171,12 @@ export const useAthenaAssistant = ({
       retryRequest,
       turnScore,
       cancerType,
+      insertAt,
     }: {
       baseMessages: AthenaTurnMessage[];
       appendUserMessage?: AthenaTurnMessage;
+      /** Where the reply goes in the transcript; a retry keeps the original position. Default: the end. */
+      insertAt?: number;
       retryRequest: AthenaRetryRequest;
       turnScore: number | null;
       cancerType: CancerTypeOption | undefined;
@@ -190,18 +193,17 @@ export const useAthenaAssistant = ({
         ? { excludedMovementIds: [], excludedRecipeIds: [] }
         : getSwapExclusions(retryRequest.intentText, historyBase);
 
-      setMessages([
-        ...transcriptBefore,
-        {
-          id: placeholderId,
-          role: 'model',
-          content: '',
-          isStreaming: true,
-          turnFatigueScore: turnScore,
-          turnFatigueZone: turnZone,
-          retryRequest,
-        },
-      ]);
+      const placeholder: AthenaTurnMessage = {
+        id: placeholderId,
+        role: 'model',
+        content: '',
+        isStreaming: true,
+        turnFatigueScore: turnScore,
+        turnFatigueZone: turnZone,
+        retryRequest,
+      };
+      const position = insertAt === undefined ? transcriptBefore.length : Math.min(insertAt, transcriptBefore.length);
+      setMessages([...transcriptBefore.slice(0, position), placeholder, ...transcriptBefore.slice(position)]);
       setIsLoading(true);
       trackAthenaMessageSent();
 
@@ -550,6 +552,9 @@ export const useAthenaAssistant = ({
         // since changed it.
         turnScore: freshScore ?? target.turnFatigueScore ?? null,
         cancerType: fatigueState.cancerType,
+        // The new reply takes the interrupted reply's place, before any local
+        // note (a score acknowledgement) that followed it.
+        insertAt: messages.findIndex((message) => message.id === target.id),
       });
     },
     [

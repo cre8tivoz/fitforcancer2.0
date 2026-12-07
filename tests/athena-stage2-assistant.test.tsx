@@ -245,8 +245,10 @@ describe('Stage 2 /assistant working slice', () => {
     await user.click(screen.getByRole('button', { name: /retry/i }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(requestBody(fetchMock, 1).context.fatigueScore).toBe(3);
-    expect(await screen.findByText(/here is a gentle idea/i)).toBeInTheDocument();
-    expect(screen.getByText(/your fatigue is now 3\/10/i)).toBeInTheDocument();
+    const reply = await screen.findByText(/here is a gentle idea/i);
+    const acknowledgement = screen.getByText(/your fatigue is now 3\/10/i);
+    // The new reply takes the interrupted reply's place, before the note.
+    expect(reply.compareDocumentPosition(acknowledgement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('does not restore a recovery snapshot saved before a clear in another tab', () => {

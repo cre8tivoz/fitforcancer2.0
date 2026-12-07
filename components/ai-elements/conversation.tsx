@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown } from 'lucide-react';
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
 // Adapted from Vercel AI Elements' official Conversation component for this
 // existing Vite/Gemini app. The public composition model is retained while the
@@ -24,20 +25,37 @@ const ConversationContext = createContext<ConversationContextValue | null>(null)
 
 const BOTTOM_THRESHOLD_PX = 72;
 
-export type ConversationProps = React.HTMLAttributes<HTMLDivElement>;
+export type ConversationProps = React.HTMLAttributes<HTMLDivElement> & {
+  viewportRef?: React.Ref<HTMLDivElement>;
+};
 
 export const Conversation: React.FC<ConversationProps> = ({
   className = '',
   children,
+  viewportRef: externalViewportRef,
   ...props
 }) => {
-  const viewportRef = useRef<HTMLDivElement>(null);
+  const innerViewportRef = useRef<HTMLDivElement>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
   const [overlayHost, setOverlayHost] = useState<HTMLDivElement | null>(null);
   const [isAtBottom, setIsAtBottom] = useState(true);
   const isAtBottomRef = useRef(true);
 
+  const assignViewportRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      innerViewportRef.current = node;
+      if (!externalViewportRef) return;
+      if (typeof externalViewportRef === 'function') {
+        externalViewportRef(node);
+      } else {
+        (externalViewportRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
+      }
+    },
+    [externalViewportRef],
+  );
+
   const updateBottomState = useCallback(() => {
-    const viewport = viewportRef.current;
+    const viewport = innerViewportRef.current;
     if (!viewport) return;
 
     const distance = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
@@ -46,30 +64,35 @@ export const Conversation: React.FC<ConversationProps> = ({
     setIsAtBottom(nextIsAtBottom);
   }, []);
 
-  const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
-    const viewport = viewportRef.current;
-    if (!viewport) return;
+  const scrollToBottom = useCallback(
+    (behavior?: ScrollBehavior) => {
+      const viewport = innerViewportRef.current;
+      if (!viewport) return;
 
-    viewport.scrollTo({ top: viewport.scrollHeight, behavior });
-    isAtBottomRef.current = true;
-    setIsAtBottom(true);
-  }, []);
+      const resolvedBehavior: ScrollBehavior =
+        prefersReducedMotion ? 'auto' : (behavior ?? 'smooth');
+      viewport.scrollTo({ top: viewport.scrollHeight, behavior: resolvedBehavior });
+      isAtBottomRef.current = true;
+      setIsAtBottom(true);
+    },
+    [prefersReducedMotion],
+  );
 
   useEffect(() => {
-    const viewport = viewportRef.current;
+    const viewport = innerViewportRef.current;
     if (!viewport || typeof ResizeObserver === 'undefined') return;
 
     const content = viewport.firstElementChild;
     if (!content) return;
 
     const observer = new ResizeObserver(() => {
-      if (isAtBottomRef.current) scrollToBottom('smooth');
+      if (isAtBottomRef.current) scrollToBottom(prefersReducedMotion ? 'auto' : 'smooth');
       else updateBottomState();
     });
     observer.observe(content);
 
     return () => observer.disconnect();
-  }, [scrollToBottom, updateBottomState]);
+  }, [prefersReducedMotion, scrollToBottom, updateBottomState]);
 
   return (
     <ConversationContext.Provider value={{ isAtBottom, overlayHost, scrollToBottom }}>
@@ -79,7 +102,7 @@ export const Conversation: React.FC<ConversationProps> = ({
         {...props}
       >
         <div
-          ref={viewportRef}
+          ref={assignViewportRef}
           onScroll={updateBottomState}
           role="log"
           aria-label="ATHENA conversation"
@@ -116,7 +139,7 @@ export const ConversationScrollButton: React.FC<ConversationScrollButtonProps> =
   return createPortal(
     <button
       type="button"
-      onClick={() => context.scrollToBottom('smooth')}
+      onClick={() => context.scrollToBottom()}
       aria-label="Jump to latest ATHENA message"
       className={`absolute bottom-4 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-lg transition-colors hover:border-neon-blue hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-blue focus-visible:ring-offset-2 ${className}`}
       {...props}

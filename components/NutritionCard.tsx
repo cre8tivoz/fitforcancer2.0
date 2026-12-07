@@ -2,9 +2,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Recipe } from '../types';
-import { X, Clock, ChefHat, Info, ExternalLink, TriangleAlert, ArrowRight } from 'lucide-react';
+import { Clock, ChefHat, Info, ExternalLink, ArrowRight } from 'lucide-react';
 import { trackNutritionRecipeOpened } from '../utils/analytics';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
+import RecipeDetailContent from './detail/RecipeDetailContent';
 
 interface NutritionCardProps {
   recipe: Recipe;
@@ -182,128 +183,13 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ recipe }) => {
               transition={{ duration: 0.2, ease: 'easeOut' }}
               className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl outline-none"
             >
-              <div className="relative h-48 sm:h-64 shrink-0">
-                <img
-                  src={recipe.imageUrl}
-                  alt=""
-                  className="w-full h-full object-cover object-center bg-slate-50"
-                  referrerPolicy="no-referrer"
-                />
-                <button
-                  onClick={() => setIsModalOpen(false)}
-                  className="absolute top-4 right-4 p-2 bg-white/20 hover:bg-white/40 backdrop-blur-md text-white rounded-full transition-colors"
-                  aria-label="Close modal"
-                >
-                  <X className="w-6 h-6" />
-                </button>
-                <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/80 to-transparent">
-                  <div className="flex gap-2 mb-2">
-                    <span className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider bg-neon-blue text-neon-dark rounded-full">
-                      {recipe.category}
-                    </span>
-                    <span className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider bg-white/20 backdrop-blur-md text-white rounded-full border border-white/20">
-                      {recipe.fatigueZone}
-                    </span>
-                  </div>
-                  <h2 id={`recipe-title-${recipe.id}`} className="text-2xl sm:text-3xl font-bold text-white">{recipe.title}</h2>
-                  <div className="flex items-center gap-4 mt-2 text-white/80 text-xs font-medium">
-                    <div className="flex items-center gap-1.5">
-                      <Clock className="w-4 h-4" />
-                      <span>Prep: {recipe.prepTime}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <ChefHat className="w-4 h-4" />
-                      <span>Cook: {recipe.cookTime}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-8">
-                <div id={`recipe-benefit-${recipe.id}`} className="p-4 bg-neon-blue/5 rounded-2xl border border-neon-blue/10">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Info className="w-4 h-4 text-neon-blue" />
-                    <h4 className="text-xs font-bold uppercase tracking-widest text-neon-blue">Why it may help</h4>
-                  </div>
-                  <p className="text-sm text-slate-700 font-medium">
-                    {recipe.nutritionalBenefit}
-                  </p>
-                </div>
-
-                {recipe.safetyNote && (
-                  <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200">
-                    <div className="flex items-center gap-2 mb-2 text-amber-800">
-                      <TriangleAlert className="w-4 h-4" />
-                      <h4 className="text-xs font-bold uppercase tracking-widest">Treatment-side-effect note</h4>
-                    </div>
-                    <p className="text-sm text-amber-900 leading-relaxed">
-                      {recipe.safetyNote}
-                    </p>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div>
-                    <div className="flex items-center gap-2 mb-4">
-                      <div className="w-8 h-8 bg-neon-blue/10 rounded-lg flex items-center justify-center text-neon-blue">
-                        <Info className="w-5 h-5" />
-                      </div>
-                      <h3 className="font-bold text-slate-900">Ingredients</h3>
-                    </div>
-                    <ul className="space-y-3">
-                      {recipe.ingredients.map((ing, i) => (
-                        <li key={i} className="flex items-start gap-3 text-sm text-slate-600">
-                          <div className="w-1.5 h-1.5 rounded-full bg-neon-blue mt-1.5 shrink-0" />
-                          {ing}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center gap-2 mb-4">
-                      <div className="w-8 h-8 bg-[color:var(--color-tertiary)]/12 rounded-lg flex items-center justify-center text-[color:var(--color-tertiary)]">
-                        <ChefHat className="w-5 h-5" />
-                      </div>
-                      <h3 className="font-bold text-slate-900">Instructions</h3>
-                    </div>
-                    <div className="space-y-6">
-                      {recipe.instructions.map((step, i) => (
-                        <div key={i} className="flex gap-4">
-                          <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold shrink-0 mt-0.5">
-                            {i + 1}
-                          </span>
-                          <p className="text-sm text-slate-600 leading-relaxed">{step}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
-                  <p className="text-xs text-slate-500 italic text-center">
-                    Measurements are in Australian metric units. Adjust portions as needed based on your appetite and nutritional requirements.
-                  </p>
-                  {recipe.citation && (
-                    recipe.sourceUrl ? (
-                      <a
-                        href={recipe.sourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-3 flex items-center justify-center gap-1 text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400 hover:text-neon-blue"
-                        aria-label={`Open source for ${recipe.title} (opens in new tab)`}
-                      >
-                        {recipe.citation}
-                        <ExternalLink className="h-3 w-3 shrink-0" />
-                      </a>
-                    ) : (
-                      <p className="mt-3 text-center text-[10px] font-semibold uppercase tracking-[0.15em] text-slate-400">
-                        {recipe.citation}
-                      </p>
-                    )
-                  )}
-                </div>
-              </div>
+              <RecipeDetailContent
+                recipe={recipe}
+                titleId={`recipe-title-${recipe.id}`}
+                benefitId={`recipe-benefit-${recipe.id}`}
+                onClose={() => setIsModalOpen(false)}
+                closeLabel="Close modal"
+              />
             </motion.div>
           </div>
         )}

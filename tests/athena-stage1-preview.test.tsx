@@ -1,0 +1,280 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
+
+import App from '../App';
+
+const BackToPreviewHelper = () => {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate('/preview/athena')}>
+      Return to preview
+    </button>
+  );
+};
+
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  document.body.style.overflow = '';
+  window.history.replaceState({}, '', '/');
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const renderPreviewRoute = (initialEntries = ['/preview/athena']) => {
+  window.history.replaceState({}, '', initialEntries[0]);
+  return render(
+    <MemoryRouter initialEntries={initialEntries}>
+      <App />
+    </MemoryRouter>,
+  );
+};
+
+describe('ATHENA Stage 1 mobile design preview (/preview/athena)', () => {
+  it('renders a calm first-visit welcome without calling Gemini and keeps live / and /assistant intact', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPreviewRoute();
+
+    expect(await screen.findByRole('heading', { name: /hello — i’m athena/i })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /fit for cancer/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Athena' })).toBeInTheDocument();
+
+    // Composer is immediately usable with no score gate
+    const composer = screen.getByRole('textbox', { name: /message athena/i });
+    expect(composer).toBeEnabled();
+
+    // Non-chat entry links for Food, Movement and Australian Resources are immediately accessible
+    expect(screen.getByRole('link', { name: 'Food' })).toHaveAttribute('href', '/nutrition');
+    expect(screen.getByRole('link', { name: 'Movement' })).toHaveAttribute('href', '/exercise');
+    expect(screen.getByRole('link', { name: 'Australian Resources' })).toHaveAttribute('href', '/resources');
+    expect(screen.getByRole('link', { name: 'Resources' })).toHaveAttribute('href', '/resources');
+
+    // Scenario switcher and secondary utilities stay collapsed by default
+    expect(screen.getByRole('button', { name: /preview scenarios/i })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: /conversation options/i })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Verify existing / and /assistant entry routes remain untouched
+    cleanup();
+    renderPreviewRoute(['/']);
+    expect(screen.getByRole('heading', { name: /Welcome to Fit For Cancer/i })).toBeInTheDocument();
+
+    cleanup();
+    renderPreviewRoute(['/assistant']);
+    expect(screen.getByRole('button', { name: /set fatigue score to 8/i })).toBeInTheDocument();
+  });
+
+  it('holds Step 1 request and resolves via UI tap, free-text score + dairy constraint, or topic pivot', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPreviewRoute();
+
+    const composer = await screen.findByRole('textbox', { name: /message athena/i });
+    await user.type(composer, 'Something to eat and one movement please{Enter}');
+
+    // Welcome space is reclaimed, composer clears, and Athena asks once for fatigue
+    expect(composer).toHaveValue('');
+    expect(screen.queryByRole('heading', { name: /hello — i’m athena/i })).not.toBeInTheDocument();
+    expect(await screen.findByText(/how is your fatigue today on a 0–10 scale/i)).toBeInTheDocument();
+
+    // Resolve via free-text reply carrying score and dairy constraint:
+    // "Something to eat" enforces solidOnly + dairy-free returns honest Red solid gap alongside movement
+    await user.type(composer, 'About a 7, and no dairy{Enter}');
+
+    expect(await screen.findByText(/keeping clear of dairy/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Diaphragmatic Breathing' })).toBeInTheDocument();
+    expect(screen.getByText(/no recipe in this energy band fits those food constraints cleanly/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /view recipe/i })).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Historical / hypothetical numbers in prose must not overwrite current score (7/10)
+    await user.type(composer, 'I was 2/10 yesterday and might be 9/10 tomorrow{Enter}');
+    expect(screen.getByRole('button', { name: /currently 7 out of 10/i })).toBeInTheDocument();
+
+    // Non-solid request with free-text "About a 7, and no dairy" returns dairy-free drink + movement
+    await user.click(screen.getByRole('button', { name: /preview scenarios/i }));
+    await user.click(screen.getByRole('menuitemradio', { name: /1\. first visit/i }));
+    await user.type(
+      screen.getByRole('textbox', { name: /message athena/i }),
+      'One recipe and one movement please{Enter}',
+    );
+    expect(await screen.findByText(/how is your fatigue today/i)).toBeInTheDocument();
+
+    await user.type(
+      screen.getByRole('textbox', { name: /message athena/i }),
+      'About a 7, and no dairy{Enter}',
+    );
+    expect(await screen.findByRole('heading', { name: 'Hydrating Watermelon & Mint Cooler' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Diaphragmatic Breathing' })).toBeInTheDocument();
+
+    // Topic pivot cancels a held request cleanly without cards
+    await user.click(screen.getByRole('button', { name: /preview scenarios/i }));
+    await user.click(screen.getByRole('menuitemradio', { name: /1\. first visit/i }));
+
+    await user.type(
+      screen.getByRole('textbox', { name: /message athena/i }),
+      'Something to eat and one movement please{Enter}',
+    );
+    expect(await screen.findByText(/how is your fatigue today/i)).toBeInTheDocument();
+
+    await user.type(
+      screen.getByRole('textbox', { name: /message athena/i }),
+      'Forget food, I just want to talk{Enter}',
+    );
+    expect(await screen.findByText(/no food or movement cards right now/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /view recipe/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /view movement/i })).not.toBeInTheDocument();
+
+    // UI score tap resolves held request directly (solid Red recipe + Red movement)
+    await user.click(screen.getByRole('button', { name: /preview scenarios/i }));
+    await user.click(screen.getByRole('menuitemradio', { name: /1\. first visit/i }));
+    await user.type(
+      screen.getByRole('textbox', { name: /message athena/i }),
+      'Something to eat and one movement please{Enter}',
+    );
+    await user.click(await screen.findByRole('button', { name: 'Set fatigue score to 7' }));
+    expect(await screen.findByRole('heading', { name: 'Energy Blitz Greek Yoghurt' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Diaphragmatic Breathing' })).toBeInTheDocument();
+  });
+
+  it('supports returning stale-score single-tap confirm and the 27 Nov vent-only journey', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('fetch', vi.fn());
+
+    renderPreviewRoute();
+
+    // Switch to Scenario 2: Returning visit (stale score)
+    await user.click(await screen.findByRole('button', { name: /preview scenarios/i }));
+    await user.click(screen.getByRole('menuitemradio', { name: /2\. returning visit/i }));
+
+    expect(screen.getByText(/Last recorded yesterday · 7\/10/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Confirm 7/10' }));
+    expect(screen.queryByText(/Last recorded yesterday · 7\/10/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /change fatigue score, currently 7 out of 10/i })).toBeInTheDocument();
+
+    // Switch to Scenario 3: 27 Nov vent-only journey
+    await user.click(screen.getByRole('button', { name: /preview scenarios/i }));
+    await user.click(screen.getByRole('menuitemradio', { name: /3\. 27 nov chat only/i }));
+
+    expect(await screen.findByText(/Warm and brief/i)).toBeInTheDocument();
+    expect(screen.getByText(/Take good care today/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /view recipe/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /view movement/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /message athena/i })).toBeEnabled();
+  });
+
+  it('renders the 6-card repeat fixture quietly, performs domain-scoped swaps, and preserves scroll across detail sheet open/close', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.replaceState({}, '', '/preview/athena');
+
+    renderPreviewRoute();
+
+    await user.click(await screen.findByRole('button', { name: /preview scenarios/i }));
+    await user.click(screen.getByRole('menuitemradio', { name: /4b\. six-card walkthrough/i }));
+
+    // All 6 recorded repeat items (16, 17, 18 + 10, 11, 12) render cleanly
+    expect(await screen.findByRole('heading', { name: 'Diaphragmatic Breathing' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Hydrating Watermelon & Mint Cooler' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Ankle Flex & Point' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'The "Crash" Shake' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Seated Shoulder Shrugs' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Energy Blitz Greek Yoghurt' })).toBeInTheDocument();
+
+    // Safety notes stay inside the detail sheet rather than cluttering chat cards
+    expect(screen.queryByText(/Treatment-side-effect note/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Things to watch/i)).not.toBeInTheDocument();
+
+    // Scroll away from bottom before opening a card
+    const log = screen.getByRole('log', { name: /athena conversation/i });
+    Object.defineProperty(log, 'scrollHeight', { configurable: true, value: 1400 });
+    Object.defineProperty(log, 'clientHeight', { configurable: true, value: 500 });
+    Object.defineProperty(log, 'scrollTop', { configurable: true, writable: true, value: 180 });
+    fireEvent.scroll(log);
+
+    const viewRecipeBtn = screen.getByRole('button', {
+      name: /view recipe: hydrating watermelon & mint cooler/i,
+    });
+    await user.click(viewRecipeBtn);
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(/Treatment-side-effect note/i)).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Close and verify scrollTop + focus restoration without yanking to bottom
+    await user.click(
+      within(dialog).getByRole('button', { name: /close hydrating watermelon & mint cooler/i }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(log.scrollTop).toBe(180);
+    expect(viewRecipeBtn).toHaveFocus();
+
+    // Swap movement deterministically via excludedMovementIds
+    const composer = screen.getByRole('textbox', { name: /message athena/i });
+    await user.type(composer, 'Another movement please{Enter}');
+    expect(await screen.findByRole('heading', { name: 'Gentle Bed Rotations' })).toBeInTheDocument();
+  });
+
+  it('supports changed fatigue anchoring, interrupted-reply single Retry, clear data, and Resources draft continuity', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('fetch', vi.fn());
+    window.history.replaceState({}, '', '/preview/athena');
+
+    render(
+      <MemoryRouter initialEntries={['/preview/athena']}>
+        <App />
+        <BackToPreviewHelper />
+      </MemoryRouter>,
+    );
+
+    // Scenario 5: Changed fatigue (7/10 -> 4/10)
+    await user.click(await screen.findByRole('button', { name: /preview scenarios/i }));
+    await user.click(screen.getByRole('menuitemradio', { name: /5\. fatigue changed/i }));
+
+    expect(await screen.findByText(/suggested at 7\/10/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Short Easy Walk' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Protein-Packed Berry Smoothie' })).toBeInTheDocument();
+
+    // Scenario 6: Interrupted reply preserves draft and resolves cleanly via Retry
+    await user.click(screen.getByRole('button', { name: /preview scenarios/i }));
+    await user.click(screen.getByRole('menuitemradio', { name: /6\. interrupted reply/i }));
+
+    const composer = screen.getByRole('textbox', { name: /message athena/i });
+    expect(composer).toHaveValue('Also no nuts if possible');
+    expect(screen.queryByRole('button', { name: /view recipe/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('heading', { name: 'Diaphragmatic Breathing' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Energy Blitz Greek Yoghurt' })).toBeInTheDocument();
+    expect(composer).toHaveValue('Also no nuts if possible');
+
+    // Navigating to Resources and back preserves preview transcript and unsent draft
+    await user.click(screen.getByRole('link', { name: 'Resources' }));
+    expect(await screen.findByRole('heading', { name: /Evidence & Resources/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Return to preview' }));
+    expect(await screen.findByRole('heading', { name: 'Diaphragmatic Breathing' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /message athena/i })).toHaveValue('Also no nuts if possible');
+
+    // Verify tucked ⋯ menu Clear Saved Browser Data flow
+    await user.click(screen.getByRole('button', { name: /conversation options/i }));
+    const menu = screen.getByRole('menu', { name: /conversation options/i });
+    expect(within(menu).getByText(/helps keep the app free · not treatment support/i)).toBeInTheDocument();
+
+    await user.click(within(menu).getByRole('menuitem', { name: /clear saved browser data/i }));
+    expect(within(menu).getByText(/clears this chat, any unsent draft/i)).toBeInTheDocument();
+    await user.click(within(menu).getByRole('button', { name: 'Clear data' }));
+
+    expect(await screen.findByRole('heading', { name: /hello — i’m athena/i })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /message athena/i })).toHaveValue('');
+  });
+});

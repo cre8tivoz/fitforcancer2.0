@@ -15,6 +15,7 @@ import {
   useFatigueState,
 } from './hooks/useFatigueState';
 import { useAthenaSession } from './hooks/useAthenaSession';
+import { useAthenaStage1Preview } from './hooks/useAthenaStage1Preview';
 import { clearEnergyHistory, clearPatientContext } from './utils/patientContextStorage';
 import { clearAnalyticsLocalState, trackPageView } from './utils/analytics';
 import { BarChart3, BookOpen, ChartColumnIncreasing, Dumbbell, Heart, House, Info, Menu, MessageSquare, UtensilsCrossed, X } from 'lucide-react';
@@ -25,6 +26,7 @@ const AboutPage = React.lazy(() => import('./components/AboutPage'));
 const SupportPage = React.lazy(() => import('./components/SupportPage'));
 const DataRoadmapPage = React.lazy(() => import('./components/DataRoadmapPage'));
 const BaselinePage = React.lazy(() => import('./components/BaselinePage'));
+const AthenaUnifiedPreviewPage = React.lazy(() => import('./components/preview/AthenaUnifiedPreviewPage'));
 
 const TAB_PATHS: Record<AppTab, string> = {
   [AppTab.HOME]: '/',
@@ -163,6 +165,8 @@ const App: React.FC = () => {
   const { state: fatigueState, setState: setFatigueState } = useFatigueState();
   const athenaSession = useAthenaSession(fatigueState.score);
   const resetAthenaSession = athenaSession.reset;
+  const athenaStage1Preview = useAthenaStage1Preview();
+  const clearStage1Preview = athenaStage1Preview.clearPreviewData;
   const [exerciseZoneFilter, setExerciseZoneFilter] = useState<'🟢 Green' | '🟡 Yellow' | '🔴 Red' | 'All' | null>(null);
   const [recipeZoneFilter, setRecipeZoneFilter] = useState<'🟢 Green' | '🟡 Yellow' | '🔴 Red' | 'All' | null>(null);
   const [recipeSearchQuery, setRecipeSearchQuery] = useState('');
@@ -180,12 +184,15 @@ const App: React.FC = () => {
           event.key === FATIGUE_ZONE_STORAGE_KEY ||
           event.key === DAILY_CHECKIN_STORAGE_KEY);
 
-      if (isClearedFatigueKey) resetAthenaSession(null);
+      if (isClearedFatigueKey) {
+        resetAthenaSession(null);
+        clearStage1Preview();
+      }
     };
 
     window.addEventListener('storage', handleStorage);
     return () => window.removeEventListener('storage', handleStorage);
-  }, [resetAthenaSession]);
+  }, [clearStage1Preview, resetAthenaSession]);
 
   const onExerciseZoneFilterChange = useCallback((zone: '🟢 Green' | '🟡 Yellow' | '🔴 Red' | 'All') => {
     setExerciseZoneFilter((prev) => prev === zone ? null : zone);
@@ -210,15 +217,24 @@ const App: React.FC = () => {
       hasLoggedDailyCheckIn: false,
     });
     resetAthenaSession(null);
+    clearStage1Preview();
     setExerciseZoneFilter(null);
     setRecipeZoneFilter(null);
     setEnergyHistoryRefreshKey((current) => current + 1);
-  }, [resetAthenaSession, setFatigueState]);
+  }, [clearStage1Preview, resetAthenaSession, setFatigueState]);
 
   return (
     <ErrorBoundary>
       <Routes>
         <Route path="/baseline" element={<React.Suspense fallback={<div className="min-h-screen bg-[color:var(--color-bg)] p-8">Loading…</div>}><BaselinePage /></React.Suspense>} />
+        <Route
+          path="/preview/athena"
+          element={
+            <React.Suspense fallback={<div className="min-h-screen bg-[color:var(--color-bg)] p-8">Loading…</div>}>
+              <AthenaUnifiedPreviewPage preview={athenaStage1Preview} />
+            </React.Suspense>
+          }
+        />
         <Route element={<Layout />}>
           <Route path="/" element={<HomePageContainer fatigueState={fatigueState} />} />
           <Route

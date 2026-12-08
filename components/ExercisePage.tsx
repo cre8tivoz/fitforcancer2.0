@@ -42,7 +42,10 @@ const ExercisePage: React.FC<ExercisePageProps> = ({
 
   const changeExerciseZoneFilter = (zone: '🟢 Green' | '🟡 Yellow' | '🔴 Red' | 'All') => {
     clearAthenaTarget();
-    onExerciseZoneFilterChange(zone);
+    // App toggles a repeated value back to "follow my zone", which suits the
+    // old chips but not a menu or a clear button: choosing what is already
+    // selected keeps it.
+    if (zone !== exerciseZoneFilter) onExerciseZoneFilterChange(zone);
   };
 
   const filteredMovements = MOVEMENTS.filter((movement) => {
@@ -78,7 +81,7 @@ const ExercisePage: React.FC<ExercisePageProps> = ({
   const activeExerciseZone = exerciseZoneFilter === 'All' ? 'All' : (exerciseZoneFilter ?? fatigueZone ?? 'All');
   const isFollowingOwnZone = exerciseZoneFilter === null && fatigueZone !== null;
   const isEnergyFilterActive = activeExerciseZone !== 'All';
-  const isFiltering = exerciseZoneFilter !== null;
+  const isFiltering = isEnergyFilterActive;
   const zoneWord = (zone: string) => {
     const z = zoneFromLegacy(zone);
     return z ? z.charAt(0).toUpperCase() + z.slice(1) : zone;

@@ -95,4 +95,38 @@ describe('Movement UX', () => {
       expect(screen.getAllByRole('button', { name: /^Open movement:/ })).toHaveLength(MOVEMENTS.length);
     });
   });
+
+  describe('with App\'s toggling callback and a Yellow check-in', () => {
+    // Mirrors App.tsx: choosing the current value again toggles back to null.
+    const AppLikeHarness = ({ initial }: { initial: ZoneFilter }) => {
+      const [zone, setZone] = useState<ZoneFilter>(initial);
+      return (
+        <ExercisePage
+          fatigueZone="🟡 Yellow"
+          exerciseZoneFilter={zone}
+          isMyelomaPatient={false}
+          onExerciseZoneFilterChange={(next) => setZone((prev) => (prev === next ? null : next))}
+        />
+      );
+    };
+
+    it('stays on All after clearing, and hides the clear button once nothing is filtered', async () => {
+      const user = userEvent.setup();
+      render(<MemoryRouter><AppLikeHarness initial={null} /></MemoryRouter>);
+      await user.click(screen.getByRole('button', { name: 'Clear all filters' }));
+      expect(screen.getByRole('button', { name: /^Energy: All/ })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Clear all filters' })).not.toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: /^Open movement:/ })).toHaveLength(MOVEMENTS.length);
+    });
+
+    it('keeps an explicit zone when it is chosen again from the menu', async () => {
+      const user = userEvent.setup();
+      render(<MemoryRouter><AppLikeHarness initial="🟢 Green" /></MemoryRouter>);
+      await user.click(screen.getByRole('button', { name: /^Energy: Green/ }));
+      await user.click(await screen.findByRole('menuitemradio', { name: 'Green' }));
+      expect(await screen.findByRole('button', { name: /^Energy: Green/ })).toBeInTheDocument();
+      const expected = MOVEMENTS.filter((movement) => movement.intensity === 'Green').length;
+      expect(screen.getAllByRole('button', { name: /^Open movement:/ })).toHaveLength(expected);
+    });
+  });
 });

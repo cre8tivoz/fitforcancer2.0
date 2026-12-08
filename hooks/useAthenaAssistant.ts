@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import type React from 'react';
-import type { CancerTypeOption, ChatContext, ChatMessage } from '../types';
+import type { CancerTypeOption, ChatContext, ChatMessage, DietaryRestrictions } from '../types';
 import { nextPostClearTimestamp, type FatigueState } from './useFatigueState';
 import type { AthenaRetryRequest, AthenaSessionState, AthenaTurnMessage, PendingAthenaRequest } from './useAthenaSession';
 import { getGeminiStreamingResponsePayload, isAthenaStreamAbort } from '../services/geminiService';
@@ -17,7 +17,7 @@ import {
   isUnusableScoreAnswer,
 } from '../utils/athenaTurnIntent';
 import { ATHENA_MAX_HISTORY_MESSAGES, ATHENA_MAX_MESSAGE_CHARS, ATHENA_MAX_TOTAL_CHARS } from '../utils/athenaLimits';
-import { deriveRecipeConstraints } from '../utils/athenaRecommendations';
+import { deriveRecipeConstraints, dietaryRestrictionsFrom } from '../utils/athenaRecommendations';
 
 
 export const INTERRUPTED_REPLY_TEXT =
@@ -57,7 +57,6 @@ export const heldRequestContent = (
 
 const SHORTENED_REPLY_TEXT = '(Earlier reply shortened to save space.)';
 const CLIPPED_GAP = '\n\n(…)\n\n';
-const RESTRICTION_REMINDER_RESERVE = 400;
 
 /** Keeps the start (often the original ask) and the end of an over-long turn. */
 const clipKeepingEnds = (content: string, max: number): string => {
@@ -66,33 +65,23 @@ const clipKeepingEnds = (content: string, max: number): string => {
   return `${content.slice(0, head)}${CLIPPED_GAP}${content.slice(-(max - CLIPPED_GAP.length - head))}`;
 };
 
-// Words the server's restriction reader recognises for each allergen.
-const ALLERGEN_WORDS: Record<string, string> = {
-  peanut: 'peanuts',
-  tree_nut: 'tree nuts',
-  milk: 'milk',
-  egg: 'eggs',
-  fish: 'fish',
-  shellfish: 'shellfish',
-  wheat: 'gluten',
-  sesame: 'sesame',
-  soy: 'soy',
-};
-
-/** Restates restrictions found in all of the person's messages but missing from the trimmed request. */
-const restrictionReminder = (
-  allUserTurns: readonly ChatMessage[],
-  bounded: readonly ChatMessage[],
-): string | null => {
-  const full = deriveRecipeConstraints(allUserTurns);
-  const kept = deriveRecipeConstraints(bounded);
-  const keptAllergens = new Set(kept.excludedAllergens ?? []);
-  const sentences = (full.excludedAllergens ?? [])
-    .filter((allergen) => !keptAllergens.has(allergen) && ALLERGEN_WORDS[allergen])
-    .map((allergen) => `I am allergic to ${ALLERGEN_WORDS[allergen]}.`);
-  if (full.vegan && !kept.vegan) sentences.push('I am vegan.');
-  if (full.vegetarian && !kept.vegetarian) sentences.push('I am vegetarian.');
-  return sentences.length ? `(Reminder from earlier in this chat: ${sentences.join(' ')})` : null;
+/**
+ * Food restrictions from everything the person has said in this chat. The
+ * request history may be trimmed to fit the size limits, so these travel
+ * separately in the request context and the server adds them to the
+ * restrictions it reads from the history. Nothing is written in the
+ * person's name.
+ */
+export const requestDietaryRestrictions = (
+  transcript: readonly AthenaTurnMessage[],
+  finalUserContent: string,
+): DietaryRestrictions | undefined => {
+  const userTurns = [
+    ...transcript.filter((message) => message.role === 'user' && !message.localOnly && message.content.trim()),
+    { role: 'user', content: finalUserContent },
+  ];
+  const restrictions = dietaryRestrictionsFrom(deriveRecipeConstraints(userTurns));
+  return Object.keys(restrictions).length ? restrictions : undefined;
 };
 
 export const buildRequestHistory = (
@@ -128,35 +117,23 @@ export const buildRequestHistory = (
   // Stay inside the server's limits: the newest 32 turns, no single message
   // over the per-message cap (merged turns can grow past it), Athena's oldest
   // replies shortened first, then the oldest turns dropped until it fits.
-  // Room is kept for a food-restriction reminder (see below).
-  const budget = ATHENA_MAX_TOTAL_CHARS - RESTRICTION_REMINDER_RESERVE;
+  // Food restrictions from trimmed turns travel separately in the request
+  // context (requestDietaryRestrictions).
   const bounded = (turns.length > ATHENA_MAX_HISTORY_MESSAGES ? turns.slice(-ATHENA_MAX_HISTORY_MESSAGES) : turns).map(
     (turn) => ({ ...turn, content: clipKeepingEnds(turn.content, ATHENA_MAX_MESSAGE_CHARS) }),
   );
   let totalChars = bounded.reduce((sum, turn) => sum + turn.content.length, 0);
-  for (let index = 0; index < bounded.length - 1 && totalChars > budget; index += 1) {
+  for (let index = 0; index < bounded.length - 1 && totalChars > ATHENA_MAX_TOTAL_CHARS; index += 1) {
     const turn = bounded[index];
     if (turn.role !== 'model' || turn.content.length <= SHORTENED_REPLY_TEXT.length) continue;
     totalChars -= turn.content.length - SHORTENED_REPLY_TEXT.length;
     bounded[index] = { ...turn, content: SHORTENED_REPLY_TEXT };
   }
-  while (bounded.length > 1 && totalChars > budget) {
+  while (bounded.length > 1 && totalChars > ATHENA_MAX_TOTAL_CHARS) {
     totalChars -= bounded.shift()!.content.length;
   }
   // The provider expects the conversation to open with the person.
   while (bounded.length > 1 && bounded[0].role !== 'user') bounded.shift();
-
-  // The server reads food restrictions ("no dairy") only from the person's
-  // words it receives. If trimming cut any out, restate them at the start so
-  // the recipe filter still applies them.
-  const reminder = restrictionReminder([...turns.filter((turn) => turn.role === 'user')], bounded);
-  if (reminder) {
-    const first = bounded[0];
-    bounded[0] = {
-      ...first,
-      content: `${reminder}\n\n${clipKeepingEnds(first.content, ATHENA_MAX_MESSAGE_CHARS - reminder.length - 2)}`,
-    };
-  }
   return bounded;
 };
 
@@ -259,6 +236,7 @@ export const useAthenaAssistant = ({
       const answeredIndex = transcriptBefore.findIndex((message) => message.id === retryRequest.userTurnId);
       const historyBase = answeredIndex >= 0 ? transcriptBefore.slice(0, answeredIndex) : transcriptBefore;
       const history = buildRequestHistory(historyBase, retryRequest.requestContent);
+      const dietaryRestrictions = requestDietaryRestrictions(historyBase, retryRequest.requestContent);
       const exclusions = retryRequest.suppressRecommendations
         ? { excludedMovementIds: [], excludedRecipeIds: [] }
         : getSwapExclusions(retryRequest.intentText, historyBase);
@@ -284,6 +262,7 @@ export const useAthenaAssistant = ({
         cancerType,
         ...(exclusions.excludedMovementIds.length ? { excludedMovementIds: exclusions.excludedMovementIds } : {}),
         ...(exclusions.excludedRecipeIds.length ? { excludedRecipeIds: exclusions.excludedRecipeIds } : {}),
+        ...(dietaryRestrictions ? { dietaryRestrictions } : {}),
       };
 
       const updatePlaceholder = (update: (message: AthenaTurnMessage) => AthenaTurnMessage) => {

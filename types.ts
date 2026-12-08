@@ -89,4 +89,17 @@ export interface ChatContext {
    */
   excludedMovementIds?: string[];
   excludedRecipeIds?: string[];
+  /**
+   * Food restrictions found in everything the person has said in this chat.
+   * The request history can be trimmed to fit the size limits, so the server
+   * adds these to the restrictions it reads from the history it receives.
+   * They can only make the recipe filter stricter.
+   */
+  dietaryRestrictions?: DietaryRestrictions;
+}
+
+export interface DietaryRestrictions {
+  excludedAllergens?: string[];
+  vegan?: boolean;
+  vegetarian?: boolean;
 }

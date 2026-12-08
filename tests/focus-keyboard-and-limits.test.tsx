@@ -4,9 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
 import App from '../App';
-import { buildRequestHistory } from '../hooks/useAthenaAssistant';
+import { buildRequestHistory, requestDietaryRestrictions } from '../hooks/useAthenaAssistant';
 import { ATHENA_MAX_MESSAGE_CHARS, ATHENA_MAX_TOTAL_CHARS } from '../utils/athenaLimits';
-import { deriveRecipeConstraints } from '../utils/athenaRecommendations';
 import type { AthenaTurnMessage } from '../hooks/useAthenaSession';
 
 const renderAt = (route: string) => {
@@ -201,8 +200,8 @@ describe('Athena message size limits (#101)', () => {
     expect(history[0].content.endsWith('b'.repeat(3000))).toBe(true);
   });
 
-  it('restates a food restriction when trimming has to drop the message that said it', () => {
-    const restriction = 'No dairy please, I am allergic to milk. I am vegan.';
+  it('sends food restrictions separately when trimming drops the message that said them', () => {
+    const restriction = 'No dairy please, I am allergic to milk. No gluten. I am vegan.';
     const transcript: AthenaTurnMessage[] = Array.from({ length: 8 }, (_, index): AthenaTurnMessage[] => [
       { id: `u${index}`, role: 'user', content: (index === 0 ? `${restriction} ` : '').padEnd(7490, 'x') },
       { id: `m${index}`, role: 'model', content: 'r'.repeat(200) },
@@ -211,11 +210,28 @@ describe('Athena message size limits (#101)', () => {
 
     expect(history.reduce((sum, turn) => sum + turn.content.length, 0)).toBeLessThanOrEqual(ATHENA_MAX_TOTAL_CHARS);
     expect(history.every((turn) => turn.content.length <= ATHENA_MAX_MESSAGE_CHARS)).toBe(true);
+    // The restriction was trimmed out of the history and nothing was written in the person's name…
     expect(history.some((turn) => turn.content.includes(restriction))).toBe(false);
-    expect(history[0].content).toMatch(/^\(Reminder from earlier in this chat: I am allergic to milk\. I am vegan\.\)/);
-    const constraints = deriveRecipeConstraints(history);
-    expect(constraints.excludedAllergens).toContain('milk');
-    expect(constraints.vegan).toBe(true);
+    expect(history.some((turn) => /reminder/i.test(turn.content))).toBe(false);
+    // …but it still reaches the server as structured context.
+    const restrictions = requestDietaryRestrictions(transcript, 'Something to eat please');
+    expect(restrictions?.excludedAllergens).toEqual(expect.arrayContaining(['milk', 'wheat']));
+    expect(restrictions?.vegan).toBe(true);
+  });
+
+  it('includes stated food restrictions in the request context', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ text: 'Noted.', recommendations: [] }) });
+    vi.stubGlobal('fetch', fetchMock);
+    renderAt('/');
+    await user.type(screen.getByRole('textbox', { name: /message athena/i }), 'I am allergic to milk, just so you know{Enter}');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.context.dietaryRestrictions).toEqual({ excludedAllergens: ['milk'] });
+  });
+
+  it('sends no restrictions when the person has not stated any', () => {
+    expect(requestDietaryRestrictions([{ id: 'u1', role: 'user', content: 'Hello' }], 'Something to eat')).toBeUndefined();
   });
 
   it('keeps the original ask of a long held request', () => {

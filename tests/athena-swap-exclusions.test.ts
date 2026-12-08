@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import handler, { clientExclusionsFrom, executeBoundedRecommendationCalls } from "../api/gemini";
+import handler, { clientExclusionsFrom, executeBoundedRecommendationCalls, recipeConstraintsFor } from "../api/gemini";
 import { executeAthenaRecommendationTool } from "../utils/athenaRecommendations";
 
 const sse = (payload: unknown) => new Response(`data: ${JSON.stringify(payload)}\n\n`, {
@@ -86,6 +86,44 @@ describe("deterministic swap exclusions", () => {
   it("only accepts short numeric catalogue IDs from the client", () => {
     expect(clientExclusionsFrom({ fatigueScore: 7, fatigueZone: null, isMyelomaPatient: false, excludedRecipeIds: ["3", "3"] }))
       .toEqual({ movement: [], recipe: ["3"] });
+  });
+
+  it("adds client food restrictions to those read from the history, never removing any", () => {
+    const constraints = recipeConstraintsFor({
+      history: [{ role: "user", content: "No peanuts please. Something to eat?" }],
+      context: { fatigueScore: 7, fatigueZone: null, isMyelomaPatient: false, dietaryRestrictions: { excludedAllergens: ["milk"], vegan: true } },
+    });
+    expect(constraints.excludedAllergens).toEqual(expect.arrayContaining(["peanut", "milk"]));
+    expect(constraints.vegan).toBe(true);
+
+    const historyOnly = recipeConstraintsFor({
+      history: [{ role: "user", content: "No peanuts please." }],
+      context: { fatigueScore: 7, fatigueZone: null, isMyelomaPatient: false, dietaryRestrictions: { excludedAllergens: [] } },
+    });
+    expect(historyOnly.excludedAllergens).toEqual(["peanut"]);
+  });
+
+  it.each([
+    { excludedAllergens: ["arsenic"] },
+    { excludedAllergens: "milk" },
+    { vegan: "yes" },
+    { extra: true },
+    ["milk"],
+  ])("rejects malformed food restrictions (%j) before any provider call", async (dietaryRestrictions) => {
+    process.env.GEMINI_API_KEY = "synthetic-test-key";
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const output = makeStreamingResponse();
+    await handler({
+      method: "POST",
+      headers: { "x-forwarded-for": "10.9.0.7" },
+      body: {
+        history: [{ role: "user", content: "Something to eat please" }],
+        context: { fatigueScore: 7, dietaryRestrictions },
+      },
+    } as any, output.res as any);
+    expect(output.out.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("rejects malformed exclusion lists before any provider call", async () => {

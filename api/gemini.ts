@@ -4,6 +4,8 @@ import {
   ATHENA_RECOMMENDATION_TOOL_DECLARATIONS,
   executeAthenaRecommendationTool,
   deriveRecipeConstraints,
+  RECIPE_ALLERGEN_KEYS,
+  withDietaryRestrictions,
   type RecipeConstraints,
   type RecommendationRef,
 } from "../utils/athenaRecommendations.js";
@@ -185,6 +187,9 @@ const validateRequestBody = (body: GeminiRequestBody): string | null => {
     if (!isValidExcludedIdList(body.context.excludedMovementIds) || !isValidExcludedIdList(body.context.excludedRecipeIds)) {
       return "Invalid context";
     }
+    if (!isValidDietaryRestrictions(body.context.dietaryRestrictions)) {
+      return "Invalid context";
+    }
   }
   return null;
 };
@@ -199,6 +204,30 @@ const isValidExcludedIdList = (value: unknown): boolean =>
   (Array.isArray(value) &&
     value.length <= MAX_EXCLUDED_IDS &&
     value.every((id) => typeof id === "string" && EXCLUDED_ID_PATTERN.test(id)));
+
+// Client-supplied food restrictions are known allergen keys and two flags.
+const VALID_ALLERGEN_KEYS = new Set(RECIPE_ALLERGEN_KEYS);
+const isValidDietaryRestrictions = (value: unknown): boolean => {
+  if (value === undefined || value === null) return true;
+  if (typeof value !== "object" || Array.isArray(value)) return false;
+  const { excludedAllergens, vegan, vegetarian, ...rest } = value as Record<string, unknown>;
+  if (Object.keys(rest).length > 0) return false;
+  if (vegan !== undefined && typeof vegan !== "boolean") return false;
+  if (vegetarian !== undefined && typeof vegetarian !== "boolean") return false;
+  return (
+    excludedAllergens === undefined ||
+    (Array.isArray(excludedAllergens) &&
+      excludedAllergens.length <= VALID_ALLERGEN_KEYS.size &&
+      excludedAllergens.every((key) => typeof key === "string" && VALID_ALLERGEN_KEYS.has(key)))
+  );
+};
+
+/**
+ * Restrictions for the recipe tool: those read from the history received,
+ * plus any the client found earlier in the chat (history may be trimmed).
+ */
+export const recipeConstraintsFor = (body: Pick<GeminiRequestBody, "history" | "context">) =>
+  withDietaryRestrictions(deriveRecipeConstraints(body.history!), body.context?.dietaryRestrictions ?? undefined);
 
 export interface ClientRecommendationExclusions {
   movement: string[];
@@ -652,7 +681,7 @@ const handleSdkJsonRequest = async (
       executeAthenaRecommendationTool,
       collectPreviousRecommendationRefs(body.history!),
       baseline.suggestionCount,
-      deriveRecipeConstraints(body.history!),
+      recipeConstraintsFor(body),
       clientExclusionsFrom(body.context),
     );
     if (execution.allRecommendationExecutionsFailed) {
@@ -777,7 +806,7 @@ const handleSdkStreamingRequest = async (
       executeAthenaRecommendationTool,
       collectPreviousRecommendationRefs(body.history!),
       baseline.suggestionCount,
-      deriveRecipeConstraints(body.history!),
+      recipeConstraintsFor(body),
       clientExclusionsFrom(body.context),
     );
     if (execution.allRecommendationExecutionsFailed) {
@@ -1020,7 +1049,7 @@ const handleStreamingRequest = async (
       executeAthenaRecommendationTool,
       collectPreviousRecommendationRefs(body.history!),
       baseline.suggestionCount,
-      deriveRecipeConstraints(body.history!),
+      recipeConstraintsFor(body),
       clientExclusionsFrom(body.context),
     );
 
@@ -1204,7 +1233,7 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
         executeAthenaRecommendationTool,
         collectPreviousRecommendationRefs(body.history!),
         baseline.suggestionCount,
-        deriveRecipeConstraints(body.history!),
+        recipeConstraintsFor(body),
         clientExclusionsFrom(body.context),
       );
       const functionResponseParts = boundedExecution.functionResponseParts;

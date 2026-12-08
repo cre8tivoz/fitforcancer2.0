@@ -1,5 +1,5 @@
 import { ATHENA_RECIPE_INGREDIENTS } from "./athenaRecipeIngredients.js";
-import type { ChatContext, Recipe } from "../types";
+import type { ChatContext, DietaryRestrictions, Recipe } from "../types";
 
 export type RecommendationKind = "movement" | "recipe";
 export type RecommendationRef = { kind: RecommendationKind; id: string };
@@ -12,6 +12,7 @@ const ALLERGENS: Record<string, RegExp> = {
   wheat: /wheat|gluten|flour|bread|toast|spaghetti|fettuccine|oats|milo|horlicks/,
   sesame: /sesame|tahini/, soy: /soy|soya|tofu/,
 };
+export const RECIPE_ALLERGEN_KEYS: readonly string[] = Object.keys(ALLERGENS);
 const ALLERGEN_NAMES: Record<string, RegExp> = { ...ALLERGENS,
   peanut: /peanuts?|nuts?/,
   milk: /milk|dairy|lactose/, wheat: /wheat|gluten|coeliac|celiac/,
@@ -77,6 +78,32 @@ export const deriveRecipeConstraints = (history: readonly { role: string; conten
   }
   if (allergens.size) result.excludedAllergens = [...allergens];
   return result;
+};
+
+/** The food-safety part of the constraints: allergens and vegan/vegetarian. */
+export const dietaryRestrictionsFrom = (constraints: RecipeConstraints): DietaryRestrictions => ({
+  ...(constraints.excludedAllergens?.length ? { excludedAllergens: [...constraints.excludedAllergens] } : {}),
+  ...(constraints.vegan ? { vegan: true } : {}),
+  ...(constraints.vegetarian ? { vegetarian: true } : {}),
+});
+
+/**
+ * Adds restrictions the client found in the whole chat to those read from the
+ * (possibly trimmed) history. It only ever adds: nothing the person said in
+ * the history can be removed this way.
+ */
+export const withDietaryRestrictions = (
+  constraints: RecipeConstraints,
+  restrictions: DietaryRestrictions | undefined,
+): RecipeConstraints => {
+  if (!restrictions) return constraints;
+  const allergens = new Set([...(constraints.excludedAllergens ?? []), ...(restrictions.excludedAllergens ?? [])]);
+  return {
+    ...constraints,
+    ...(allergens.size ? { excludedAllergens: [...allergens] } : {}),
+    ...(constraints.vegan || restrictions.vegan ? { vegan: true } : {}),
+    ...(constraints.vegetarian || restrictions.vegetarian ? { vegetarian: true } : {}),
+  };
 };
 
 const recipeMatchesConstraints = (id: string, constraints: RecipeConstraints): boolean => {

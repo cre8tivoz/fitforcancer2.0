@@ -47,6 +47,8 @@ export interface PendingAthenaRequest {
   /** ID of the user message that asked for food or movement. */
   turnId: string;
   originalPrompt: string;
+  /** Unique Energy Bank write key so retrying a previously resolved held turn never gets swallowed. */
+  checkInKey?: string;
 }
 
 export interface AthenaRequestHandle {
@@ -179,9 +181,17 @@ const loadRecoverySnapshot = (): RecoverySnapshot | null => {
     // A reply that was still streaming when the OS discarded the tab has no
     // saved answer. Offer an explicit Retry instead of silently dropping it.
     const last = messages[messages.length - 1];
-    const pending =
-      parsed.pendingRequest && typeof parsed.pendingRequest.turnId === 'string'
-        ? (parsed.pendingRequest as PendingAthenaRequest)
+    const pending: PendingAthenaRequest | null =
+      parsed.pendingRequest &&
+      typeof parsed.pendingRequest.turnId === 'string' &&
+      typeof parsed.pendingRequest.originalPrompt === 'string'
+        ? {
+            turnId: parsed.pendingRequest.turnId,
+            originalPrompt: parsed.pendingRequest.originalPrompt,
+            ...(typeof parsed.pendingRequest.checkInKey === 'string'
+              ? { checkInKey: parsed.pendingRequest.checkInKey }
+              : {}),
+          }
         : null;
     if (last?.role === 'user' && last.id !== pending?.turnId) {
       messages.push({

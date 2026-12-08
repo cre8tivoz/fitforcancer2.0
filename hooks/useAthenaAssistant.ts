@@ -1,12 +1,13 @@
 import { useCallback } from 'react';
 import type React from 'react';
 import type { CancerTypeOption, ChatContext, ChatMessage } from '../types';
-import type { FatigueState } from './useFatigueState';
+import { nextPostClearTimestamp, type FatigueState } from './useFatigueState';
 import type { AthenaRetryRequest, AthenaSessionState, AthenaTurnMessage, PendingAthenaRequest } from './useAthenaSession';
 import { getGeminiStreamingResponsePayload, isAthenaStreamAbort } from '../services/geminiService';
 import { getFatigueZone } from '../utils/fatigueScore';
-import { describeFatigueScoreAge, isFatigueScoreFresh } from '../utils/patientContextStorage';
-import { trackAthenaMessageSent } from '../utils/analytics';
+import { describeFatigueScoreAge, dismissCancerTypePrompt, isFatigueScoreFresh } from '../utils/patientContextStorage';
+import { trackAthenaMessageSent, trackCancerTypeSelected } from '../utils/analytics';
+import { detectCancerTypeFromText } from '../utils/cancerType';
 import {
   extractCurrentFatigueScore,
   getSwapExclusions,
@@ -21,16 +22,7 @@ const MAX_CLIENT_HISTORY_MESSAGES = 32;
 export const INTERRUPTED_REPLY_TEXT =
   'The reply was interrupted before Athena finished. Your message is safe — tap Retry when you are ready.';
 
-const detectCancerTypeFromText = (text: string): CancerTypeOption | undefined => {
-  const normalizedText = text.toLowerCase();
-  if (normalizedText.includes('myeloma') || normalizedText.includes('blood cancer')) return 'blood_myeloma';
-  if (normalizedText.includes('bowel cancer') || normalizedText.includes('colorectal cancer') || normalizedText.includes('colon cancer')) return 'bowel';
-  if (normalizedText.includes('melanoma')) return 'melanoma';
-  if (normalizedText.includes('breast cancer')) return 'breast';
-  if (normalizedText.includes('prostate cancer')) return 'prostate';
-  if (normalizedText.includes('lung cancer')) return 'lung';
-  return undefined;
-};
+export const JUST_A_CHAT_GREETING = "I'm here — tell me what's on your mind today.";
 
 const bandWord = (score: number) => getFatigueZone(score).split(' ')[1] ?? '';
 
@@ -112,6 +104,7 @@ export interface AthenaAssistantController {
   isScoreFresh: boolean;
   staleLabel: string | null;
   sendMessage: (overrideText?: string) => void;
+  startJustAChat: () => void;
   selectScore: (score: number) => void;
   confirmStaleScore: () => void;
   skipCheckIn: () => void;
@@ -264,15 +257,33 @@ export const useAthenaAssistant = ({
 
   const resolveCancerType = useCallback(
     (text: string) => {
+      if (fatigueState.cancerType) return fatigueState.cancerType;
       const detected = detectCancerTypeFromText(text);
-      if (detected && detected !== fatigueState.cancerType) {
-        setFatigueState((current) => ({ ...current, cancerType: detected }));
+      if (detected) {
+        setFatigueState((current) => (current.cancerType ? current : { ...current, cancerType: detected }));
+        trackCancerTypeSelected(detected);
+        dismissCancerTypePrompt(nextPostClearTimestamp());
         return detected;
       }
-      return fatigueState.cancerType;
+      return undefined;
     },
     [fatigueState.cancerType, setFatigueState],
   );
+
+  const startJustAChat = useCallback(() => {
+    if (isLoading) return;
+    setPendingRequest(null);
+    setHasStartedConversation(true);
+    setMessages((current) => [
+      ...clearFatiguePrompts(current),
+      {
+        id: nextId('model'),
+        role: 'model',
+        localOnly: true,
+        content: JUST_A_CHAT_GREETING,
+      },
+    ]);
+  }, [isLoading, nextId, setHasStartedConversation, setMessages, setPendingRequest]);
 
   const sendMessage = useCallback(
     (overrideText?: string) => {
@@ -379,7 +390,11 @@ export const useAthenaAssistant = ({
 
       if (turnScore === null && isCatalogueRequest(text, completed)) {
         // Hold the request and ask once. No network call until it resolves.
-        setPendingRequest({ turnId: userTurnId, originalPrompt: text });
+        setPendingRequest({
+          turnId: userTurnId,
+          originalPrompt: text,
+          checkInKey: `pending:${nextId('checkin')}`,
+        });
         const prompt =
           fatigueState.score !== null
             ? `${describeFatigueScoreAge(fatigueState.score, fatigueState.recordedAt)}. Would you like to keep ${fatigueState.score}/10 for today, pick a new 0–10 score, or skip and browse?`
@@ -401,10 +416,10 @@ export const useAthenaAssistant = ({
       });
     },
     [
+      fatigueState.recordedAt,
       fatigueState.score,
       input,
       isLoading,
-      isScoreFresh,
       messages,
       nextId,
       pendingRequest,
@@ -414,7 +429,6 @@ export const useAthenaAssistant = ({
       setInput,
       setMessages,
       setPendingRequest,
-      staleLabel,
       streamReply,
     ],
   );
@@ -446,7 +460,7 @@ export const useAthenaAssistant = ({
 
       if (changed) {
         recordCheckInOnce(
-          pendingRequest ? `pending:${pendingRequest.turnId}` : `tap:${nextId('checkin')}`,
+          pendingRequest ? (pendingRequest.checkInKey ?? `pending:${pendingRequest.turnId}`) : `tap:${nextId('checkin')}`,
           score,
         );
       }
@@ -486,9 +500,9 @@ export const useAthenaAssistant = ({
     [
       abortActiveRequest,
       fatigueState.cancerType,
+      fatigueState.recordedAt,
       fatigueState.score,
       hasStartedConversation,
-      isScoreFresh,
       messages,
       nextId,
       pendingRequest,
@@ -548,7 +562,11 @@ export const useAthenaAssistant = ({
       const freshScore = freshScoreNow();
 
       if (needsScore && freshScore === null) {
-        setPendingRequest({ turnId: retryRequest.userTurnId, originalPrompt: retryRequest.requestContent });
+        setPendingRequest({
+          turnId: retryRequest.userTurnId,
+          originalPrompt: retryRequest.requestContent,
+          checkInKey: `pending:${nextId('checkin')}`,
+        });
         setMessages([
           ...withoutTarget,
           {
@@ -577,8 +595,8 @@ export const useAthenaAssistant = ({
     [
       canRetry,
       fatigueState.cancerType,
+      fatigueState.recordedAt,
       fatigueState.score,
-      isScoreFresh,
       messages,
       nextId,
       setMessages,
@@ -591,6 +609,7 @@ export const useAthenaAssistant = ({
     isScoreFresh,
     staleLabel,
     sendMessage,
+    startJustAChat,
     selectScore,
     confirmStaleScore,
     skipCheckIn,

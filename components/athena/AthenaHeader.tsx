@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import BrandLockup from '../BrandLockup';
 import FatigueScoreButtons from './FatigueScoreButtons';
+import type { CancerTypeOption } from '../../types';
+import { CANCER_TYPE_LABELS, CANCER_TYPE_OPTIONS } from '../../utils/cancerType';
 import type { FatigueZone } from '../../utils/fatigueScore';
 
 /** How long the bright logo-menu hint stays before fading on its own. */
@@ -35,6 +37,9 @@ export interface AthenaHeaderProps {
   onSkipCheckIn: () => void;
   isScorePickerOpen: boolean;
   onScorePickerOpenChange: (open: boolean) => void;
+  /** Optional cancer type state for the Energy Bank check-in popover. */
+  cancerType?: CancerTypeOption;
+  onSelectCancerType?: (cancerType: CancerTypeOption | undefined) => void;
   /** Called whenever the logo menu or Energy Bank opens (to collapse inline pickers). */
   onHeaderInteraction?: () => void;
   canDownloadTranscript: boolean;
@@ -94,6 +99,8 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
   onSkipCheckIn,
   isScorePickerOpen,
   onScorePickerOpenChange,
+  cancerType,
+  onSelectCancerType,
   onHeaderInteraction,
   canDownloadTranscript,
   onDownloadTranscript,
@@ -338,20 +345,55 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
           </button>
           {isScorePickerOpen && (
             <div role="region" aria-label="Energy Bank check-in" className="absolute right-0 top-full z-40 w-72 max-h-[75dvh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl">
+              {onSelectCancerType && (
+                <div className="mb-3 border-b border-slate-100 pb-3">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="energy-bank-cancer-type" className="text-xs font-semibold text-slate-700">
+                      {cancerType ? `Cancer type · ${CANCER_TYPE_LABELS[cancerType]}` : 'Cancer type'}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onScorePickerOpenChange(false);
+                        bankRef.current?.querySelector('button')?.focus();
+                      }}
+                      className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)]"
+                    >
+                      Done
+                    </button>
+                  </div>
+                  <select
+                    id="energy-bank-cancer-type"
+                    aria-label="Cancer type"
+                    value={cancerType ?? ''}
+                    onChange={(event) => onSelectCancerType((event.target.value as CancerTypeOption | '') || undefined)}
+                    className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-base sm:text-xs font-medium text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)]"
+                  >
+                    <option value="">Select a cancer type</option>
+                    {CANCER_TYPE_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div className="mb-2.5 flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-slate-700">
                   {isStale && staleLabel ? staleLabel : score === null ? 'How is your fatigue today?' : `Current fatigue · ${score}/10`}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onScorePickerOpenChange(false);
-                    bankRef.current?.querySelector('button')?.focus();
-                  }}
-                  className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)]"
-                >
-                  Done
-                </button>
+                {!onSelectCancerType && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onScorePickerOpenChange(false);
+                      bankRef.current?.querySelector('button')?.focus();
+                    }}
+                    className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)]"
+                  >
+                    Done
+                  </button>
+                )}
               </div>
               <FatigueScoreButtons
                 score={score}

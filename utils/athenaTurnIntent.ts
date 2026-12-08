@@ -42,9 +42,8 @@ const toScore = (raw: string | undefined): number | null => {
   return Number.isInteger(value) && value >= 0 && value <= 10 ? value : null;
 };
 
-// A whole numeric token only: "7.5/10" or "1.5" never yields 5 (decimals are
-// not valid scores, so the whole token is rejected).
-const NUMBER = String.raw`(?<![\d.,])(10|[0-9]|zero|one|two|three|four|five|six|seven|eight|nine|ten)(?![.,]\d)`;
+// A whole numeric token only: "7.5/10", "1.5" or "-1/10" never yields a positive suffix.
+const NUMBER = String.raw`(?<![\d.,-])(10|[0-9]|zero|one|two|three|four|five|six|seven|eight|nine|ten)(?![.,]\d)`;
 
 /** True when the characters after a matched number make it a quantity, not a score. */
 const followedByUnit = (text: string, endIndex: number): boolean => NON_SCORE_UNIT.test(text.slice(endIndex));
@@ -182,10 +181,10 @@ export const isSafetyConcern = (text: string): boolean =>
  */
 export const isUnusableScoreAnswer = (text: string): boolean => {
   const match = text.match(
-    /^\s*(?:(?:about|around|maybe|probably|roughly|like|i'?m|i\s+am|a|an)\s+)*(\d{1,3}(?:[.,]\d+)?)\s*(?:\/\s*10|out\s+of\s+(?:10|ten))?\s*[.!]?\s*$/i,
+    /^\s*(?:(?:about|around|maybe|probably|roughly|like|i'?m|i\s+am|a|an)\s+)*(-?\d{1,3}(?:[.,]\d+)?)\s*(?:\/\s*10|out\s+of\s+(?:10|ten))?\s*[.!]?\s*$/i,
   );
   if (!match) return false;
-  return toScore(match[1]) === null || /[.,]/.test(match[1]);
+  return toScore(match[1]) === null || /[.,-]/.test(match[1]);
 };
 
 /** "Forget food, I just want to talk" — drop any held catalogue request. */

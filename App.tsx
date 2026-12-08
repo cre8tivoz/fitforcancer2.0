@@ -14,11 +14,17 @@ import {
   FatigueState,
   broadcastSavedDataClear,
   isSavedDataClearEvent,
+  nextPostClearTimestamp,
   useFatigueState,
 } from './hooks/useFatigueState';
 import { clearAthenaSessionRecovery, useAthenaSession } from './hooks/useAthenaSession';
 import { useAthenaStage1Preview } from './hooks/useAthenaStage1Preview';
-import { clearEnergyHistory, clearPatientContext, saveDailyCheckIn } from './utils/patientContextStorage';
+import {
+  clearCancerTypePromptDismissed,
+  clearEnergyHistory,
+  clearPatientContext,
+  saveDailyCheckIn,
+} from './utils/patientContextStorage';
 import { getFatigueZone } from './utils/fatigueScore';
 import {
   clearAnalyticsLocalState,
@@ -170,7 +176,7 @@ const Layout: React.FC = () => {
 };
 
 const App: React.FC = () => {
-  const { state: fatigueState, setState: setFatigueState } = useFatigueState();
+  const { state: fatigueState, setState: setFatigueState, hasHydrated: fatigueStateHydrated } = useFatigueState();
   // Lifted above the routes so the transcript, draft and any held request
   // survive visiting Resources, Food, Movement or Energy Bank and coming back.
   const athenaSession = useAthenaSession();
@@ -209,7 +215,7 @@ const App: React.FC = () => {
    * "my fatigue is 6" turn); callers key it by turn so retries never repeat it.
    */
   const recordFatigueCheckIn = useCallback((score: number) => {
-    const recordedAt = Date.now();
+    const recordedAt = nextPostClearTimestamp();
     setFatigueState((current) => ({
       ...current,
       score,
@@ -233,6 +239,7 @@ const App: React.FC = () => {
     resetAthenaSession();
     clearAthenaSessionRecovery();
     clearPatientContext();
+    clearCancerTypePromptDismissed();
     clearEnergyHistory();
     clearAnalyticsLocalState();
 
@@ -270,6 +277,7 @@ const App: React.FC = () => {
             <AthenaAssistantPage
               session={athenaSession}
               fatigueState={fatigueState}
+              fatigueStateHydrated={fatigueStateHydrated}
               setFatigueState={setFatigueState}
               recordFatigueCheckIn={recordFatigueCheckIn}
               onClearSavedData={clearSavedData}

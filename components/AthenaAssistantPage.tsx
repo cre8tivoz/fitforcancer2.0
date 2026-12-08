@@ -1,15 +1,26 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Mic, RotateCcw } from 'lucide-react';
-import type { AthenaRecommendationRef } from '../types';
+import type { AthenaRecommendationRef, CancerTypeOption } from '../types';
 import type { AthenaSessionState } from '../hooks/useAthenaSession';
-import type { FatigueState } from '../hooks/useFatigueState';
+import {
+  getSavedDataClearedAt,
+  isSavedDataClearEvent,
+  nextPostClearTimestamp,
+  type FatigueState,
+} from '../hooks/useFatigueState';
 import { useAthenaAssistant } from '../hooks/useAthenaAssistant';
 import { usePdfGenerating } from '../hooks/usePdfGenerating';
 import { UseSpeech } from '../hooks/useSpeech';
 import { openCaregiverPdfInNewTab } from '../utils/caregiverPdf';
 import { exportConversationAsText } from '../utils/chatExport';
-import { trackPageView } from '../utils/analytics';
+import { trackCancerTypeSelected, trackPageView } from '../utils/analytics';
+import { CANCER_TYPE_OPTIONS } from '../utils/cancerType';
+import {
+  clearCancerTypePromptDismissed,
+  dismissCancerTypePrompt,
+  isCancerTypePromptDismissed,
+} from '../utils/patientContextStorage';
 import {
   Conversation,
   ConversationContent,
@@ -62,6 +73,7 @@ const ConversationFollower: React.FC<{ latestUserTurnId: string | undefined }> =
 export interface AthenaAssistantPageProps {
   session: AthenaSessionState;
   fatigueState: FatigueState;
+  fatigueStateHydrated?: boolean;
   setFatigueState: React.Dispatch<React.SetStateAction<FatigueState>>;
   recordFatigueCheckIn: (score: number) => void;
   /** Returns false when other tabs could not all be told to clear. */
@@ -71,6 +83,7 @@ export interface AthenaAssistantPageProps {
 const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
   session,
   fatigueState,
+  fatigueStateHydrated = true,
   setFatigueState,
   recordFatigueCheckIn,
   onClearSavedData,
@@ -78,8 +91,17 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
   const location = useLocation();
   const { messages, input, setInput, isLoading, hasStartedConversation, pendingRequest, reset } = session;
   const controller = useAthenaAssistant({ session, fatigueState, setFatigueState, recordFatigueCheckIn });
-  const { isScoreFresh, staleLabel, sendMessage, selectScore, confirmStaleScore, skipCheckIn, retryTurn, canRetry } =
-    controller;
+  const {
+    isScoreFresh,
+    staleLabel,
+    sendMessage,
+    startJustAChat,
+    selectScore,
+    confirmStaleScore,
+    skipCheckIn,
+    retryTurn,
+    canRetry,
+  } = controller;
 
   const score = fatigueState.score;
   const isStale = score !== null && !isScoreFresh;
@@ -89,6 +111,9 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
   const [isScorePickerOpen, setIsScorePickerOpen] = useState(false);
   const [inlinePicker, setInlinePicker] = useState(false);
   const [welcomeCheckInSkipped, setWelcomeCheckInSkipped] = useState(false);
+  const [cancerTypePromptDismissed, setCancerTypePromptDismissed] = useState(() =>
+    isCancerTypePromptDismissed(getSavedDataClearedAt()),
+  );
   const [activeDetailRef, setActiveDetailRef] = useState<AthenaRecommendationRef | null>(null);
   const [clearIncomplete, setClearIncomplete] = useState(false);
   const [detailInvoker, setDetailInvoker] = useState<HTMLElement | null>(null);
@@ -97,6 +122,19 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
   useEffect(() => {
     trackPageView(location.pathname);
   }, [location.pathname]);
+
+  // If another tab clears saved data, reset the local prompt/skip flags too.
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (!isSavedDataClearEvent(event)) return;
+      clearCancerTypePromptDismissed();
+      setCancerTypePromptDismissed(false);
+      setWelcomeCheckInSkipped(false);
+    };
+
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   const speech = UseSpeech((transcript) => {
     setInput((current) => [current, transcript].filter(Boolean).join(' '));
@@ -131,10 +169,35 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
     selectScore(value);
   };
 
+  const handleSelectCancerType = (nextCancerType: CancerTypeOption | undefined) => {
+    if (nextCancerType === fatigueState.cancerType) return;
+    setFatigueState((current) => ({ ...current, cancerType: nextCancerType }));
+    if (nextCancerType) {
+      trackCancerTypeSelected(nextCancerType);
+      dismissCancerTypePrompt(nextPostClearTimestamp());
+      setCancerTypePromptDismissed(true);
+    }
+  };
+
+  const handleDismissCancerTypePrompt = () => {
+    dismissCancerTypePrompt(nextPostClearTimestamp());
+    setCancerTypePromptDismissed(true);
+  };
+
   const handleSkip = () => {
     setInlinePicker(false);
     setWelcomeCheckInSkipped(true);
     skipCheckIn();
+  };
+
+  const handleJustAChat = () => {
+    if (showHint) dismissHint();
+    setInlinePicker(false);
+    setIsScorePickerOpen(false);
+    startJustAChat();
+    window.requestAnimationFrame(() => {
+      document.getElementById('athena-message')?.focus();
+    });
   };
 
   const handleSend = (text?: string) => {
@@ -148,6 +211,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
     setActiveDetailRef(null);
     setInlinePicker(false);
     setWelcomeCheckInSkipped(false);
+    setCancerTypePromptDismissed(false);
     setClearIncomplete(onClearSavedData() === false);
   };
 
@@ -162,6 +226,8 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
   const latestUserTurnId = [...messages].reverse().find((message) => message.role === 'user')?.id;
   const showThinking = isLoading && latestMessage?.isStreaming && !latestMessage.content;
   const showWelcome = !hasStartedConversation && messages.length === 0;
+  const showCancerTypeWelcomePrompt =
+    fatigueStateHydrated && !isScorePickerOpen && !fatigueState.cancerType && !cancerTypePromptDismissed;
 
   return (
     <div className="mx-auto flex h-[100dvh] max-w-2xl flex-col bg-[color:var(--color-bg)] text-[color:var(--color-text)]">
@@ -175,6 +241,8 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
         onSkipCheckIn={handleSkip}
         isScorePickerOpen={isScorePickerOpen}
         onScorePickerOpenChange={setIsScorePickerOpen}
+        cancerType={fatigueState.cancerType}
+        onSelectCancerType={handleSelectCancerType}
         onHeaderInteraction={() => setInlinePicker(false)}
         canDownloadTranscript={exportableMessages.length > 0}
         onDownloadTranscript={() => exportConversationAsText(exportableMessages)}
@@ -205,6 +273,33 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
                       Share how today feels, ask for low-effort food or movement ideas, or go straight to what you need.
                     </p>
                   </div>
+
+                  {showCancerTypeWelcomePrompt && (
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+                      <p className="text-sm font-medium text-slate-800">
+                        Before we get started, can you select your cancer type so I can tailor my responses to you?
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {CANCER_TYPE_OPTIONS.map((option) => (
+                          <button
+                            key={option.value}
+                            type="button"
+                            onClick={() => handleSelectCancerType(option.value)}
+                            className={SECONDARY_BUTTON_CLASS}
+                          >
+                            {option.label}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={handleDismissCancerTypePrompt}
+                          className="inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2"
+                        >
+                          Skip for now
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {!isScorePickerOpen && isStale && staleLabel && score !== null && !welcomeCheckInSkipped && (
                     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
@@ -238,6 +333,9 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
                     <Link to="/nutrition" className={PILL_LINK_CLASS}>Food</Link>
                     <Link to="/exercise" className={PILL_LINK_CLASS}>Movement</Link>
                     <Link to="/resources" className={PILL_LINK_CLASS}>Australian Resources</Link>
+                    <button type="button" onClick={handleJustAChat} className={PILL_LINK_CLASS}>
+                      Just a chat
+                    </button>
                     {!isStale && (
                       <button
                         type="button"

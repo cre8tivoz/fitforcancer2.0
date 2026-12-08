@@ -54,6 +54,62 @@ export const loadPatientContext = (): PersistedPatientContext | null => {
   }
 };
 
+export const CANCER_TYPE_PROMPT_DISMISSED_KEY = 'fit-for-cancer-cancer-type-prompt-dismissed';
+
+export const dismissCancerTypePrompt = (timestamp: number = Date.now()): void => {
+  if (!canUseLocalStorage()) {
+    return;
+  }
+
+  try {
+    window.localStorage.setItem(CANCER_TYPE_PROMPT_DISMISSED_KEY, String(timestamp));
+  } catch {
+    // Storage may be unavailable (private mode); in-memory dismissal still hides the card.
+  }
+};
+
+export const clearCancerTypePromptDismissed = (): void => {
+  if (!canUseLocalStorage()) {
+    return;
+  }
+
+  try {
+    window.localStorage.removeItem(CANCER_TYPE_PROMPT_DISMISSED_KEY);
+  } catch {
+    // Nothing to clear when storage is unavailable.
+  }
+};
+
+export const isCancerTypePromptDismissed = (clearedAt: number = 0): boolean => {
+  if (!canUseLocalStorage()) {
+    return false;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(CANCER_TYPE_PROMPT_DISMISSED_KEY);
+    if (!raw) return false;
+    if (raw === 'true') {
+      if (clearedAt > 0) {
+        clearCancerTypePromptDismissed();
+        return false;
+      }
+      return true;
+    }
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      clearCancerTypePromptDismissed();
+      return false;
+    }
+    if (clearedAt > 0 && parsed <= clearedAt) {
+      clearCancerTypePromptDismissed();
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 export const clearPatientContext = (): void => {
   if (!canUseLocalStorage()) {
     return;

@@ -194,6 +194,7 @@ describe('ui foundation', () => {
     expect(popup.className).toContain('max-h-dvh');
     expect(popup.className).toContain('overflow-y-auto');
     expect(popup.className).toContain('motion-reduce:transition-opacity');
+    expect(popup.className).toContain('motion-reduce:translate-none!');
   });
 
   it('menu items show a ring when highlighted', () => {

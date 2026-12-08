@@ -8,6 +8,7 @@ import {
   type RecommendationRef,
 } from "../utils/athenaRecommendations.js";
 import { getFatigueZone } from "../utils/fatigueScore.js";
+import { ATHENA_MAX_HISTORY_MESSAGES, ATHENA_MAX_MESSAGE_CHARS, ATHENA_MAX_TOTAL_CHARS } from "../utils/athenaLimits.js";
 import { checkGeminiRateLimit, getHeaderValue } from "./rateLimit.js";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { getSystemInstruction } from "./_lib/athenaPrompt.js";
@@ -124,11 +125,12 @@ const openGeminiStream = (
   });
 
 
-const MAX_HISTORY_MESSAGES = 32;
 // Keep enough prior context for a normal conversation without allowing a
 // public endpoint to forward an unbounded amount of health-related text.
-const MAX_MESSAGE_CHARS = 8000;
-const MAX_TOTAL_CHARS = 60000;
+// The app checks the same limits before sending (utils/athenaLimits.ts).
+const MAX_HISTORY_MESSAGES = ATHENA_MAX_HISTORY_MESSAGES;
+const MAX_MESSAGE_CHARS = ATHENA_MAX_MESSAGE_CHARS;
+const MAX_TOTAL_CHARS = ATHENA_MAX_TOTAL_CHARS;
 // Both transports must send the same model generation configuration.
 const GEMINI_GENERATION_CONFIG = {
   ...ATHENA_GENERATION_SETTINGS,

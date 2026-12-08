@@ -36,12 +36,16 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ recipe }) => {
     };
   }, [isModalOpen]);
 
+  // Focus moves into the dialog when it opens, and back to "View recipe" only
+  // after the person closes it: never on first render or while filtering.
+  const wasModalOpenRef = useRef(false);
   useEffect(() => {
     if (isModalOpen) {
       modalRef.current?.focus();
-    } else {
+    } else if (wasModalOpenRef.current) {
       triggerRef.current?.focus();
     }
+    wasModalOpenRef.current = isModalOpen;
   }, [isModalOpen]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -50,11 +54,15 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ recipe }) => {
     const focusableElements = modalRef.current.querySelectorAll(
       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
     );
+    if (focusableElements.length === 0) return;
     const firstElement = focusableElements[0] as HTMLElement;
     const lastElement = focusableElements[focusableElements.length - 1] as HTMLElement;
+    // Straight after opening, focus is on the dialog itself: treat that like
+    // the first element so Shift+Tab can't escape behind the dialog.
+    const onDialog = document.activeElement === modalRef.current;
 
     if (e.shiftKey) {
-      if (document.activeElement === firstElement) {
+      if (onDialog || document.activeElement === firstElement) {
         lastElement.focus();
         e.preventDefault();
       }

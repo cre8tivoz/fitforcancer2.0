@@ -3,6 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { MOVEMENTS } from '../movements';
 import MovementCard from './MovementCard';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
+import { handleRadioGroupKeyDown, radioTabIndex } from '../utils/radioGroupKeys';
+
+const ZONE_OPTIONS = ['🟢 Green', '🟡 Yellow', '🔴 Red'] as const;
 
 interface ExercisePageProps {
   fatigueScore?: number | null;
@@ -68,6 +71,11 @@ const ExercisePage: React.FC<ExercisePageProps> = ({
     return () => window.cancelAnimationFrame(frame);
   }, [athenaTarget, prefersReducedMotion]);
 
+  // Which energy-zone option is checked: 0 is "All", 1–3 are the zones.
+  const activeExerciseZone = exerciseZoneFilter === 'All' ? 'All' : (exerciseZoneFilter ?? fatigueZone);
+  const exerciseZoneCheckedIndex =
+    activeExerciseZone === 'All' ? 0 : activeExerciseZone ? ZONE_OPTIONS.indexOf(activeExerciseZone) + 1 : -1;
+
   return (
     <div className="min-w-0 space-y-6">
       <div>
@@ -107,17 +115,18 @@ const ExercisePage: React.FC<ExercisePageProps> = ({
 
       <div className="flex min-w-0 w-full flex-wrap items-center gap-3">
         <span id="exercise-zone-filter-label" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Energy filter:</span>
-        <div role="radiogroup" aria-labelledby="exercise-zone-filter-label" className="flex max-w-full overflow-x-auto bg-slate-100 p-1 rounded-full border border-slate-200">
+        <div role="radiogroup" aria-labelledby="exercise-zone-filter-label" onKeyDown={handleRadioGroupKeyDown} className="flex max-w-full overflow-x-auto bg-slate-100 p-1 rounded-full border border-slate-200">
           <button
             type="button"
             role="radio"
             aria-checked={exerciseZoneFilter === 'All'}
+            tabIndex={radioTabIndex(exerciseZoneFilter === 'All', 0, exerciseZoneCheckedIndex)}
             onClick={() => changeExerciseZoneFilter('All')}
             className={`min-h-[44px] px-3 py-1 rounded-full text-xs font-bold transition-colors ${exerciseZoneFilter === 'All' ? 'bg-white shadow-sm text-slate-900 border border-slate-200' : 'text-slate-400 hover:text-slate-600'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2`}
           >
             All
           </button>
-          {(['🟢 Green', '🟡 Yellow', '🔴 Red'] as const).map((zone) => {
+          {ZONE_OPTIONS.map((zone, index) => {
             const isActive = exerciseZoneFilter === zone || (exerciseZoneFilter === null && fatigueZone === zone);
             return (
               <button
@@ -125,6 +134,7 @@ const ExercisePage: React.FC<ExercisePageProps> = ({
                 type="button"
                 role="radio"
                 aria-checked={isActive}
+                tabIndex={radioTabIndex(isActive, index + 1, exerciseZoneCheckedIndex)}
                 onClick={() => changeExerciseZoneFilter(exerciseZoneFilter === zone ? 'All' : zone)}
                 className={`min-h-[44px] px-3 py-1 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 ${isActive ? 'bg-white shadow-sm text-slate-900 border border-slate-200' : 'text-slate-400 hover:text-slate-600'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2`}
               >

@@ -5,6 +5,9 @@ import { RECIPES } from '../constants';
 import { Recipe } from '../types';
 import NutritionCard from './NutritionCard';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
+import { handleRadioGroupKeyDown, radioTabIndex } from '../utils/radioGroupKeys';
+
+const ZONE_OPTIONS = ['🟢 Green', '🟡 Yellow', '🔴 Red'] as const;
 
 interface NutritionPageProps {
   fatigueZone: '🟢 Green' | '🟡 Yellow' | '🔴 Red' | null;
@@ -117,6 +120,9 @@ const NutritionPage: React.FC<NutritionPageProps> = ({
   }, [athenaTarget, prefersReducedMotion]);
 
   const categories: (Recipe['category'] | 'All')[] = ['All', 'High Protein', 'Anti-Nausea', 'Easy to Digest', 'Hydrating', 'Zero-Prep', 'Quick Assembly'];
+  // Which energy-zone option is checked: 0 is "All", 1–3 are the zones.
+  const activeRecipeZone = recipeZoneFilter === 'All' ? 'All' : (recipeZoneFilter ?? fatigueZone);
+  const recipeZoneCheckedIndex = activeRecipeZone === 'All' ? 0 : activeRecipeZone ? ZONE_OPTIONS.indexOf(activeRecipeZone) + 1 : -1;
   const isFiltering = recipeCategoryFilter !== 'All' || recipeSearchQuery !== '' || recipeZoneFilter !== null;
 
   return (
@@ -152,14 +158,14 @@ const NutritionPage: React.FC<NutritionPageProps> = ({
             <div className="flex min-w-0 w-full flex-wrap items-center gap-4">
               <div className="flex max-w-full shrink-0 flex-col gap-1.5">
                 <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] ml-1">Energy Zone</span>
-                <div role="radiogroup" aria-label="Nutrition energy zone filter" className="flex max-w-full overflow-x-auto bg-white p-1 rounded-full border border-slate-200 shadow-sm">
-                  <button type="button" role="radio" aria-checked={recipeZoneFilter === 'All'} onClick={() => changeRecipeZoneFilter('All')} className={`min-h-[44px] px-4 py-1.5 rounded-full text-xs font-bold transition-shadow transition-transform transition-colors ${recipeZoneFilter === 'All' ? 'bg-slate-900 text-white shadow-md' : 'text-slate-400 hover:text-slate-600'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2`}>
+                <div role="radiogroup" aria-label="Nutrition energy zone filter" onKeyDown={handleRadioGroupKeyDown} className="flex max-w-full overflow-x-auto bg-white p-1 rounded-full border border-slate-200 shadow-sm">
+                  <button type="button" role="radio" aria-checked={recipeZoneFilter === 'All'} tabIndex={radioTabIndex(recipeZoneFilter === 'All', 0, recipeZoneCheckedIndex)} onClick={() => changeRecipeZoneFilter('All')} className={`min-h-[44px] px-4 py-1.5 rounded-full text-xs font-bold transition-shadow transition-transform transition-colors ${recipeZoneFilter === 'All' ? 'bg-slate-900 text-white shadow-md' : 'text-slate-400 hover:text-slate-600'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2`}>
                     All
                   </button>
-                  {(['🟢 Green', '🟡 Yellow', '🔴 Red'] as const).map((zone) => {
+                  {ZONE_OPTIONS.map((zone, index) => {
                     const isActive = recipeZoneFilter === zone || (recipeZoneFilter === null && fatigueZone === zone);
                     return (
-                      <button key={zone} type="button" role="radio" aria-checked={isActive} onClick={() => changeRecipeZoneFilter(recipeZoneFilter === zone ? 'All' : zone)} className={`min-h-[44px] px-4 py-1.5 rounded-full text-xs font-bold transition-shadow transition-transform transition-colors flex items-center gap-1.5 ${isActive ? 'bg-white shadow-md text-slate-900 border border-slate-100' : 'text-slate-400 hover:text-slate-600'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2`}>
+                      <button key={zone} type="button" role="radio" aria-checked={isActive} tabIndex={radioTabIndex(isActive, index + 1, recipeZoneCheckedIndex)} onClick={() => changeRecipeZoneFilter(recipeZoneFilter === zone ? 'All' : zone)} className={`min-h-[44px] px-4 py-1.5 rounded-full text-xs font-bold transition-shadow transition-transform transition-colors flex items-center gap-1.5 ${isActive ? 'bg-white shadow-md text-slate-900 border border-slate-100' : 'text-slate-400 hover:text-slate-600'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2`}>
                         {zone}
                       </button>
                     );
@@ -168,9 +174,9 @@ const NutritionPage: React.FC<NutritionPageProps> = ({
               </div>
               <div className="flex min-w-0 w-full flex-col gap-1.5 md:w-auto md:flex-1">
                 <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] ml-1">Category</span>
-                <div role="radiogroup" aria-label="Recipe category filter" className="flex w-full min-w-0 max-w-full gap-2 overflow-x-auto pb-2 pt-1 pr-1 md:flex-wrap md:overflow-visible scroll-fade-right">
-                  {categories.map((category) => (
-                    <button key={category} type="button" role="radio" aria-checked={recipeCategoryFilter === category} onClick={() => changeCategoryFilter(recipeCategoryFilter === category ? 'All' : category)} className={`min-h-11 px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-shadow transition-transform transition-colors border ${recipeCategoryFilter === category ? 'bg-neon-blue text-neon-dark border-neon-blue shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:border-neon-blue hover:text-neon-blue'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2`}>
+                <div role="radiogroup" aria-label="Recipe category filter" onKeyDown={handleRadioGroupKeyDown} className="flex w-full min-w-0 max-w-full gap-2 overflow-x-auto pb-2 pt-1 pr-1 md:flex-wrap md:overflow-visible scroll-fade-right">
+                  {categories.map((category, index) => (
+                    <button key={category} type="button" role="radio" aria-checked={recipeCategoryFilter === category} tabIndex={radioTabIndex(recipeCategoryFilter === category, index, categories.indexOf(recipeCategoryFilter))} onClick={() => changeCategoryFilter(recipeCategoryFilter === category ? 'All' : category)} className={`min-h-11 px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-shadow transition-transform transition-colors border ${recipeCategoryFilter === category ? 'bg-neon-blue text-neon-dark border-neon-blue shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:border-neon-blue hover:text-neon-blue'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2`}>
                       {category}
                     </button>
                   ))}

@@ -217,7 +217,9 @@ describe('Athena Stage 2 follow-ups (A1–A4) and CodeRabbit fixes (B1–B4)', (
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(energyHistory()).toHaveLength(0);
-    expect(await screen.findByText("I'm here — tell me what's on your mind today.")).toBeInTheDocument();
+    expect(await screen.findByText(
+      "Tell me what's going on. Do you want to chat about your treatment, or just have a vent about something?",
+    )).toBeInTheDocument();
 
     // User's next message goes straight to Athena as normal without requiring a fatigue score.
     await send(user, 'Clinic waiting rooms wore me out');

@@ -152,6 +152,39 @@ describe('Stage 4: offline', () => {
   });
 });
 
+describe('Stage 4: offline score taps (#96)', () => {
+  it('saves a score tapped offline but holds the food or movement request until back online', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ text: 'Here is a gentle option.', recommendations: [] }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderAt('/');
+
+    await user.type(composer(), 'One gentle movement please{Enter}');
+    expect(await screen.findByText(/how is your fatigue today/i)).toBeInTheDocument();
+
+    setOnline(false);
+    await user.click(screen.getByRole('button', { name: 'Set fatigue score to 5' }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByText(/so i’ll hold this request/i)).toBeInTheDocument();
+    const history = JSON.parse(window.localStorage.getItem('energy_history') || '[]');
+    expect(history).toHaveLength(1);
+    expect(history[0]).toMatchObject({ score: 5 });
+
+    setOnline(true);
+    expect(screen.queryByText(/so i’ll hold this request/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Set fatigue score to 5' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.context.fatigueScore).toBe(5);
+    expect(body.history.at(-1).content).toBe('One gentle movement please');
+    expect(JSON.parse(window.localStorage.getItem('energy_history') || '[]')).toHaveLength(1);
+  });
+});
+
 describe('Stage 4: safe app updates', () => {
   it('applies a waiting update only on an empty Athena home screen, never mid-draft or mid-conversation', async () => {
     const user = userEvent.setup();

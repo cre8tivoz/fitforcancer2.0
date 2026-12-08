@@ -11,6 +11,7 @@ import {
 } from '../hooks/useFatigueState';
 import { useAthenaAssistant } from '../hooks/useAthenaAssistant';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { ATHENA_MAX_MESSAGE_CHARS } from '../utils/athenaLimits';
 import { usePdfGenerating } from '../hooks/usePdfGenerating';
 import { UseSpeech } from '../hooks/useSpeech';
 import { openCaregiverPdfInNewTab } from '../utils/caregiverPdf';
@@ -108,6 +109,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
   const isStale = score !== null && !isScoreFresh;
 
   const isOnline = useOnlineStatus();
+  const isDraftTooLong = input.trim().length > ATHENA_MAX_MESSAGE_CHARS;
   const logViewportRef = useRef<HTMLDivElement>(null);
   const { showHint, dismissHint } = useLogoMenuHint('athena-menu-hint');
   const [isScorePickerOpen, setIsScorePickerOpen] = useState(false);
@@ -165,11 +167,15 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
     previousScoreRef.current = score;
   }, [score]);
 
+  // Offline, a score is saved but a held food or movement request waits:
+  // nothing is sent until the connection is back.
   const handleChooseScore = (value: number) => {
     setInlinePicker(false);
     setIsScorePickerOpen(false);
-    selectScore(value);
+    selectScore(value, { holdPendingRequest: !isOnline });
   };
+
+  const handleConfirmStaleScore = () => confirmStaleScore({ holdPendingRequest: !isOnline });
 
   const handleSelectCancerType = (nextCancerType: CancerTypeOption | undefined) => {
     if (nextCancerType === fatigueState.cancerType) return;
@@ -203,8 +209,8 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
   };
 
   const handleSend = (text?: string) => {
-    // With no signal the draft stays in the box, ready to send once back online.
-    if (!isOnline) return;
+    // With no signal, or a message over the limit, the draft stays in the box.
+    if (!isOnline || isDraftTooLong) return;
     speech.stopListening();
     if (showHint) dismissHint();
     sendMessage(text);
@@ -241,7 +247,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
         isStale={isStale}
         staleLabel={staleLabel}
         onChooseScore={handleChooseScore}
-        onConfirmStaleScore={confirmStaleScore}
+        onConfirmStaleScore={handleConfirmStaleScore}
         onSkipCheckIn={handleSkip}
         isScorePickerOpen={isScorePickerOpen}
         onScorePickerOpenChange={setIsScorePickerOpen}
@@ -327,7 +333,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
                         </div>
                       ) : (
                         <div className="mt-3 flex flex-wrap gap-2">
-                          <button type="button" onClick={confirmStaleScore} className={PRIMARY_BUTTON_CLASS}>
+                          <button type="button" onClick={handleConfirmStaleScore} className={PRIMARY_BUTTON_CLASS}>
                             Confirm {score}/10
                           </button>
                           <button type="button" onClick={() => setInlinePicker(true)} className={SECONDARY_BUTTON_CLASS}>
@@ -403,8 +409,13 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
 
                               {showPrompt && (
                                 <div className="space-y-3 border-t border-slate-200/80 pt-3">
+                                  {!isOnline && (
+                                    <p className="text-xs text-slate-600">
+                                      No signal right now, so I’ll hold this request. Your score is saved; tap it again once you’re back online.
+                                    </p>
+                                  )}
                                   {isStale && score !== null && (
-                                    <button type="button" onClick={confirmStaleScore} className={PRIMARY_BUTTON_CLASS}>
+                                    <button type="button" onClick={handleConfirmStaleScore} className={PRIMARY_BUTTON_CLASS}>
                                       Confirm {score}/10
                                     </button>
                                   )}
@@ -486,6 +497,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
                   setInput(event.target.value);
                 }}
                 aria-label="Message Athena"
+                aria-describedby={isDraftTooLong ? 'athena-message-length' : undefined}
                 placeholder="Ask for food or movement, or just talk…"
               />
             </PromptInputBody>
@@ -505,10 +517,16 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
               </PromptInputTools>
               <PromptInputSubmit
                 status={isLoading ? 'submitted' : 'ready'}
-                disabled={isLoading || !input.trim() || !isOnline}
+                disabled={isLoading || !input.trim() || !isOnline || isDraftTooLong}
               />
             </PromptInputFooter>
           </PromptInput>
+          {isDraftTooLong && (
+            <p id="athena-message-length" role="status" className="mt-2 text-xs text-slate-600">
+              That’s a bit long for one message. Could you shorten it, or send it in two parts? (
+              {input.trim().length.toLocaleString('en-AU')} of {ATHENA_MAX_MESSAGE_CHARS.toLocaleString('en-AU')} characters)
+            </p>
+          )}
         </div>
       </main>
 

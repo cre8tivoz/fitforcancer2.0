@@ -310,7 +310,7 @@ A first visit with no connection cannot load; offline support starts after one o
 
 **Offline in Athena.** `hooks/useOnlineStatus.ts` follows `navigator.onLine`. When offline, Athena shows a calm note, keeps any typed message in the box unsent, disables Send and Retry, and points to Food, Movement and Resources. "Just a chat" still works because it is local.
 
-**Safe updates.** A new service worker downloads in the background and waits. Any tab on Athena's welcome screen with no conversation or unsent draft can request activation. Each tab still waits for its own safe moment before reloading. The worker keeps old fingerprinted assets available for tabs that still run the older app, so their offline links keep working. A later activation with no open app windows removes the obsolete assets. If no tab requests activation, the browser activates the update after all app windows close.
+**Safe updates.** A new service worker downloads in the background and waits. Any tab on Athena's welcome screen with no conversation or unsent draft can request activation. Each tab still waits for its own safe moment before reloading. The worker (`sw.ts`) keeps the previous build's fingerprinted assets available for tabs that still run the older app, so their offline links keep working. Only one previous build is kept: each activation removes assets retained by the one before, and an activation with no open app windows removes them all. If no tab requests activation, the browser activates the update after all app windows close.
 
 ## Route and scroll behaviour
 

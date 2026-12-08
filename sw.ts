@@ -19,19 +19,51 @@ const isVersionedAsset = ({ origin, pathname, search }: URL) =>
   && /^\/assets\/[^/]+-[\w-]{8}\.(?:js|css|ico|png|svg|jpg|webp|woff2)$/.test(pathname)
   && !pathname.startsWith('/assets/BaselinePage-');
 
+// Old fingerprinted assets kept for open tabs are listed here, so each
+// activation keeps only the previous build's leftovers, never an ever-growing
+// pile from every release.
+const RETAINED_LIST_CACHE = 'ffc-retained-assets';
+const RETAINED_LIST_KEY = '/__ffc-retained-assets__';
+
+const readRetained = async (): Promise<Set<string>> => {
+  try {
+    const response = await (await caches.open(RETAINED_LIST_CACHE)).match(RETAINED_LIST_KEY);
+    const urls: unknown = response ? await response.json() : [];
+    return new Set(Array.isArray(urls) ? urls.filter((url): url is string => typeof url === 'string') : []);
+  } catch {
+    return new Set();
+  }
+};
+
+const writeRetained = async (urls: string[]) => {
+  const cache = await caches.open(RETAINED_LIST_CACHE);
+  await cache.put(RETAINED_LIST_KEY, new Response(JSON.stringify(urls), { headers: { 'Content-Type': 'application/json' } }));
+};
+
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     if (windows.length === 0) {
       await precache.activate(event);
+      await writeRetained([]);
     } else {
       // Workbox normally removes all entries missing from the new manifest.
-      // Open documents may still need to import a chunk from an older build.
+      // Open documents may still need to import a chunk from the previous
+      // build, so keep those for now; anything retained by an earlier
+      // activation (two or more builds old) is removed.
       const cache = await caches.open(precache.strategy.cacheName);
       const currentKeys = new Set(precache.getURLsToCacheKeys().values());
-      await Promise.all((await cache.keys())
-        .filter((request) => !currentKeys.has(request.url) && !isVersionedAsset(new URL(request.url)))
-        .map((request) => cache.delete(request)));
+      const previouslyRetained = await readRetained();
+      const retained: string[] = [];
+      await Promise.all((await cache.keys()).map(async (request) => {
+        if (currentKeys.has(request.url)) return;
+        if (isVersionedAsset(new URL(request.url)) && !previouslyRetained.has(request.url)) {
+          retained.push(request.url);
+          return;
+        }
+        await cache.delete(request);
+      }));
+      await writeRetained(retained);
     }
     await self.clients.claim();
   })());
@@ -47,7 +79,9 @@ registerRoute(
   ({ url }) => isVersionedAsset(url),
   async ({ request }) => {
     const cache = await caches.open(precache.strategy.cacheName);
-    return (await cache.match(request)) ?? fetch(request);
+    // Match on the URL alone: precached responses were stored from a plain
+    // request, so the page's own request headers (Vary) must not block a hit.
+    return (await cache.match(request.url, { ignoreVary: true })) ?? fetch(request);
   },
 );
 

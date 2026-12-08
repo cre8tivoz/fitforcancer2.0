@@ -54,6 +54,8 @@ export const heldRequestContent = (
   return [held.originalPrompt, ...intervening, ...(finalReply ? [finalReply] : [])].join('\n\n');
 };
 
+const SHORTENED_REPLY_TEXT = '(Earlier reply shortened to save space.)';
+
 export const buildRequestHistory = (
   messages: readonly AthenaTurnMessage[],
   finalUserContent: string,
@@ -94,6 +96,14 @@ export const buildRequestHistory = (
         : turn,
   );
   let totalChars = bounded.reduce((sum, turn) => sum + turn.content.length, 0);
+  // Shorten Athena's oldest replies first. The person's own words stay,
+  // because food restrictions ("no dairy") are read from them on the server.
+  for (let index = 0; index < bounded.length - 1 && totalChars > ATHENA_MAX_TOTAL_CHARS; index += 1) {
+    const turn = bounded[index];
+    if (turn.role !== 'model' || turn.content.length <= SHORTENED_REPLY_TEXT.length) continue;
+    totalChars -= turn.content.length - SHORTENED_REPLY_TEXT.length;
+    bounded[index] = { ...turn, content: SHORTENED_REPLY_TEXT };
+  }
   while (bounded.length > 1 && totalChars > ATHENA_MAX_TOTAL_CHARS) {
     totalChars -= bounded.shift()!.content.length;
   }
@@ -458,14 +468,6 @@ export const useAthenaAssistant = ({
       // Re-tapping today's current score is not a new check-in.
       if (!changed && !pendingRequest) return;
 
-      // Offline: save the score but keep the held request (and its prompt)
-      // waiting. Tapping the score again once back online sends it. Each
-      // change is its own check-in, so a correction (5, then 6) is saved too;
-      // the held request's own key stays free for when it is finally sent.
-      if (options.holdPendingRequest && pendingRequest) {
-        if (changed) recordCheckInOnce(`tap:${nextId('checkin')}`, score);
-        return;
-      }
 
       // A reply generated for the old score must not land after the change.
       const streamingMessage = messages.find((message) => message.isStreaming);
@@ -485,11 +487,25 @@ export const useAthenaAssistant = ({
         );
       }
 
+      // Offline: save the score but keep the held request (and its prompt)
+      // waiting. Tapping the score again once back online sends it. Each
+      // change is its own check-in, so a correction (5, then 6) is saved too;
+      // the held request's own key stays free for when it is finally sent.
+      const holdRequest = Boolean(options.holdPendingRequest && pendingRequest);
+
       if (changed) {
         recordCheckInOnce(
-          pendingRequest ? (pendingRequest.checkInKey ?? `pending:${pendingRequest.turnId}`) : `tap:${nextId('checkin')}`,
+          pendingRequest && !holdRequest
+            ? (pendingRequest.checkInKey ?? `pending:${pendingRequest.turnId}`)
+            : `tap:${nextId('checkin')}`,
           score,
         );
+      }
+
+      if (holdRequest) {
+        // Any reply still streaming for the old score was stopped above.
+        if (wasStreaming) setMessages(baseMessages);
+        return;
       }
 
       if (pendingRequest) {

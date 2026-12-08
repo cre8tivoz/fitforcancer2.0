@@ -91,6 +91,36 @@ describe('Filter buttons behave like radio groups (#102)', () => {
     expect(radios[0]).toHaveAttribute('aria-checked', 'true');
   });
 
+  it('selects an unchecked option even when it already has focus', async () => {
+    const user = userEvent.setup();
+    renderAt('/nutrition');
+    const group = await screen.findByRole('radiogroup', { name: /recipe category filter/i });
+    const radios = within(group).getAllByRole('radio');
+    const last = radios.at(-1)!;
+
+    await user.click(last);
+    expect(last).toHaveAttribute('aria-checked', 'true');
+    await user.keyboard(' ');
+    expect(radios[0]).toHaveAttribute('aria-checked', 'true');
+    expect(last).toHaveFocus();
+    await user.keyboard('{End}');
+    expect(last).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('does not re-click an option that is already selected', async () => {
+    const user = userEvent.setup();
+    renderAt('/nutrition');
+    const group = await screen.findByRole('radiogroup', { name: /nutrition energy zone filter/i });
+    const [all, green] = within(group).getAllByRole('radio');
+
+    await user.click(green);
+    await user.keyboard(' ');
+    expect(all).toHaveAttribute('aria-checked', 'true');
+    await user.keyboard('{Home}');
+    expect(all).toHaveFocus();
+    expect(all).toHaveAttribute('aria-checked', 'true');
+  });
+
   it('supports arrow keys in the Movement energy filter', async () => {
     const user = userEvent.setup();
     renderAt('/exercise');
@@ -139,6 +169,22 @@ describe('Athena message size limits (#101)', () => {
     expect(history[0].role).toBe('user');
     expect(history.at(-1)).toEqual({ role: 'user', content: 'And one more question' });
     expect(history.every((turn) => turn.content.length <= ATHENA_MAX_MESSAGE_CHARS)).toBe(true);
+  });
+
+  it("shortens Athena's old replies before dropping the person's own words", () => {
+    const transcript: AthenaTurnMessage[] = [
+      { id: 'u0', role: 'user', content: 'No dairy please, I am allergic to milk.' },
+      ...Array.from({ length: 9 }, (_, index): AthenaTurnMessage[] => [
+        { id: `m${index}`, role: 'model', content: 'r'.repeat(7500) },
+        { id: `u${index + 1}`, role: 'user', content: `Thanks ${index}` },
+      ]).flat(),
+    ];
+    const history = buildRequestHistory(transcript, 'Something to eat please');
+    expect(history.reduce((sum, turn) => sum + turn.content.length, 0)).toBeLessThanOrEqual(ATHENA_MAX_TOTAL_CHARS);
+    expect(history[0]).toEqual({ role: 'user', content: 'No dairy please, I am allergic to milk.' });
+    expect(history[1].content).toMatch(/shortened/i);
+    expect(history.at(-2)!.content).toBe('r'.repeat(7500));
+    expect(history.at(-1)).toEqual({ role: 'user', content: 'Thanks 8\n\nSomething to eat please' });
   });
 
   it('caps a merged turn at the per-message limit', () => {

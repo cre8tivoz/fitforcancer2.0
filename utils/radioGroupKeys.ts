@@ -25,9 +25,11 @@ export const handleRadioGroupKeyDown = (event: React.KeyboardEvent<HTMLElement>)
   else next = (current + step + radios.length) % radios.length;
 
   event.preventDefault();
-  if (next === current) return;
-  radios[next].focus();
-  radios[next].click();
+  const target = radios[next];
+  target.focus();
+  // Select it unless it is already selected: clicking a selected option
+  // toggles some filters back off.
+  if (target.getAttribute('aria-checked') !== 'true') target.click();
 };
 
 /** Only the checked option (or the first, when none is checked) is a Tab stop. */

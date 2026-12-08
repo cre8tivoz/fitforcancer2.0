@@ -42,8 +42,10 @@ const toScore = (raw: string | undefined): number | null => {
   return Number.isInteger(value) && value >= 0 && value <= 10 ? value : null;
 };
 
-// A whole numeric token only: "7.5/10", "1.5" or "-1/10" never yields a positive suffix.
-const NUMBER = String.raw`(?<![\d.,-])(10|[0-9]|zero|one|two|three|four|five|six|seven|eight|nine|ten)(?![.,]\d)`;
+const MINUS_SIGN = String.raw`[-\u2212\uFF0D]`;
+
+// A whole numeric token only: "7.5/10", "1.5" or "-1/10" (including Unicode minus) never yields a positive suffix.
+const NUMBER = String.raw`(?<![\d.,\-\u2212\uFF0D])(10|[0-9]|zero|one|two|three|four|five|six|seven|eight|nine|ten)(?![.,]\d)`;
 
 /** True when the characters after a matched number make it a quantity, not a score. */
 const followedByUnit = (text: string, endIndex: number): boolean => NON_SCORE_UNIT.test(text.slice(endIndex));
@@ -174,17 +176,58 @@ export const isSafetyConcern = (text: string): boolean =>
     text,
   );
 
+const RAW_NUMERIC = String.raw`(${MINUS_SIGN}?\d{1,3}(?:[.,]\d+)?)`;
+
+const isInvalidScoreToken = (raw: string): boolean =>
+  toScore(raw) === null || /[.,\-\u2212\uFF0D]/.test(raw);
+
 /**
- * A reply to "how is your fatigue?" that is only a number but not a usable
- * whole 0–10 score ("7.5", "6,5/10", "11/10"). The caller asks again for a
- * whole number instead of treating it as chat.
+ * A reply to "how is your fatigue?" that gives a score-like number which is not
+ * a usable whole 0–10 value ("7.5", "6,5/10", "11/10", "−1/10", "My fatigue is 11").
+ * The caller asks again for a whole number instead of treating it as chat.
  */
 export const isUnusableScoreAnswer = (text: string): boolean => {
-  const match = text.match(
-    /^\s*(?:(?:about|around|maybe|probably|roughly|like|i'?m|i\s+am|a|an)\s+)*(-?\d{1,3}(?:[.,]\d+)?)\s*(?:\/\s*10|out\s+of\s+(?:10|ten))?\s*[.!]?\s*$/i,
+  const trimmed = text.trim();
+  if (!trimmed || isHistoricalOrHypothetical(trimmed)) return false;
+  if (extractCurrentFatigueScore(trimmed, { awaitingScore: true }) !== null) return false;
+
+  const bareMatch = trimmed.match(
+    new RegExp(
+      String.raw`^(?:(?:about|around|maybe|probably|roughly|like|i'?m|i\s+am|a|an)\s+)*${RAW_NUMERIC}(?:${OUT_OF_TEN})?\s*[.!]?\s*$`,
+      'i',
+    ),
   );
-  if (!match) return false;
-  return toScore(match[1]) === null || /[.,-]/.test(match[1]);
+  if (bareMatch) return isInvalidScoreToken(bareMatch[1]);
+
+  const sentencePatterns: RegExp[] = [
+    new RegExp(
+      String.raw`\b(?:change|update|set|make)\s+(?:my\s+)?(?:fatigue|fatigue\s+score|score|check-?in)\s*(?:to|at|as)?\s*${RAW_NUMERIC}(?:${OUT_OF_TEN})?(?=\s*(?:$|[,.!;)]|\s+(?:today|now|right\s+now|and|but|though)\b))`,
+      'i',
+    ),
+    new RegExp(
+      String.raw`\b(?:fatigue|tiredness|exhaustion)(?:\s+(?:level|score))?(?:'s|\s+is|\s+feels|\s+at|\s+sits\s+at|\s*[:=–-])?\s*(?:(?:about|around|roughly|maybe|probably|like|at|a|an|right\s+now|today|now)\s+)*${RAW_NUMERIC}(?:${OUT_OF_TEN})?(?=\s*(?:$|[,.!;)]|\s+(?:today|now|right\s+now|and|but|though|i\s+think|ish)\b))`,
+      'i',
+    ),
+  ];
+  if (!ratesSomethingElse(trimmed)) {
+    sentencePatterns.push(
+      new RegExp(
+        String.raw`\b(?:i'm|i\s+am|im|feeling|feel|i\s+feel|tired|exhausted|wiped(?:\s+out)?|drained|fatigued)(?:\s*[,:–-])?\s+(?:(?:about|around|like|maybe|probably|roughly|honestly|at|a|an|today|now|right\s+now)\s+)*${RAW_NUMERIC}${OUT_OF_TEN}\b${NOT_RATING_A_NOUN}`,
+        'i',
+      ),
+    );
+  }
+
+  for (const pattern of sentencePatterns) {
+    const globalPattern = new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`);
+    for (const match of trimmed.matchAll(globalPattern)) {
+      const end = (match.index ?? 0) + match[0].length;
+      const hasOutOfTen = new RegExp(`${OUT_OF_TEN}\\s*$`, 'i').test(match[0]);
+      if (!hasOutOfTen && followedByUnit(trimmed, end)) continue;
+      if (isInvalidScoreToken(match[1])) return true;
+    }
+  }
+  return false;
 };
 
 /** "Forget food, I just want to talk" — drop any held catalogue request. */

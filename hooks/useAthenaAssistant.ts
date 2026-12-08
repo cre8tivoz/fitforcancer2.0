@@ -6,7 +6,7 @@ import type { AthenaRetryRequest, AthenaSessionState, AthenaTurnMessage, Pending
 import { getGeminiStreamingResponsePayload, isAthenaStreamAbort } from '../services/geminiService';
 import { getFatigueZone } from '../utils/fatigueScore';
 import { describeFatigueScoreAge, dismissCancerTypePrompt, isFatigueScoreFresh } from '../utils/patientContextStorage';
-import { trackAthenaMessageSent, trackCancerTypeSelected } from '../utils/analytics';
+import { trackAthenaMessageSent } from '../utils/analytics';
 import { detectCancerTypeFromText } from '../utils/cancerType';
 import {
   extractCurrentFatigueScore,
@@ -261,7 +261,6 @@ export const useAthenaAssistant = ({
       const detected = detectCancerTypeFromText(text);
       if (detected) {
         setFatigueState((current) => (current.cancerType ? current : { ...current, cancerType: detected }));
-        trackCancerTypeSelected(detected);
         dismissCancerTypePrompt(nextPostClearTimestamp());
         return detected;
       }

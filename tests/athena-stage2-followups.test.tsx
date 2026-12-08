@@ -176,7 +176,7 @@ describe('Athena Stage 2 follow-ups (A1–A4) and CodeRabbit fixes (B1–B4)', (
     ).toBeInTheDocument();
   });
 
-  it('A3: picks up cancer type from chat text only when unset and tracks analytics', async () => {
+  it('A3: picks up cancer type from chat text only when unset and never emits cancer-category telemetry', async () => {
     const user = userEvent.setup();
     const countMock = vi.fn();
     window.goatcounter = { count: countMock };
@@ -184,12 +184,13 @@ describe('Athena Stage 2 follow-ups (A1–A4) and CodeRabbit fixes (B1–B4)', (
     vi.stubGlobal('fetch', fetchMock);
 
     renderAssistant();
+    countMock.mockClear();
     await send(user, 'I have bowel cancer and feel flat today');
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
 
     expect(requestBody(fetchMock, 0).context.cancerType).toBe('bowel');
     expect(loadPatientContext()).toEqual({ cancerType: 'bowel' });
-    expect(countMock).toHaveBeenCalledWith(expect.objectContaining({ path: 'cancer-type-bowel', event: true }));
+    expect(countMock).not.toHaveBeenCalledWith(expect.objectContaining({ path: 'cancer-type-bowel' }));
 
     await user.click(screen.getByRole('button', { name: /^Energy Bank/ }));
     expect(screen.getByLabelText('Cancer type')).toHaveValue('bowel');

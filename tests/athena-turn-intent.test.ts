@@ -233,7 +233,17 @@ describe('review hardening', () => {
     },
   );
 
-  it.each(['-1/10', '-2', 'My fatigue is -1/10', 'feeling -3/10 today', 'set my fatigue to -1'])(
+  it.each([
+    '-1/10',
+    '-2',
+    'My fatigue is -1/10',
+    'feeling -3/10 today',
+    'set my fatigue to -1',
+    '−1/10',
+    '−2',
+    'My fatigue is −1/10',
+    'feeling −3/10 today',
+  ])(
     'never treats a negative number as a valid fatigue score: %s',
     (text) => {
       expect(extractCurrentFatigueScore(text, awaiting)).toBeNull();
@@ -241,8 +251,32 @@ describe('review hardening', () => {
     },
   );
 
-  it.each(['-1/10', '-2', 'about -1'])('flags negative check-in replies as unusable scores: %s', (text) => {
+  it.each([
+    '-1/10',
+    '-2',
+    'about -1',
+    '−1/10',
+    '−2',
+    'My fatigue is -1/10',
+    'My fatigue is −1/10',
+    'My fatigue is 11',
+    'My fatigue is 7.5',
+    'My fatigue is 6,5/10',
+    'Set my fatigue to -1',
+    'Feeling 11/10 today',
+    'Feeling -3/10 today',
+    'Feeling −3/10 today',
+  ])('flags negative and sentence-form invalid check-in replies as unusable scores: %s', (text) => {
     expect(isUnusableScoreAnswer(text)).toBe(true);
+  });
+
+  it.each([
+    'My fatigue is 7',
+    'My pain is 11/10',
+    'My fatigue lasted 12 days',
+    'Yesterday my fatigue was 11',
+  ])('does not misclassify valid or unrelated sentences as unusable scores: %s', (text) => {
+    expect(isUnusableScoreAnswer(text)).toBe(false);
   });
 
   it('still accepts a separator hyphen before a positive score', () => {

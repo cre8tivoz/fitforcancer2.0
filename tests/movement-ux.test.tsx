@@ -119,6 +119,30 @@ describe('Movement UX', () => {
       expect(screen.getAllByRole('button', { name: /^Open movement:/ })).toHaveLength(MOVEMENTS.length);
     });
 
+    it('stays on All when All is chosen again from the menu', async () => {
+      const user = userEvent.setup();
+      render(<MemoryRouter><AppLikeHarness initial="All" /></MemoryRouter>);
+      await user.click(screen.getByRole('button', { name: /^Energy: All/ }));
+      await user.click(await screen.findByRole('menuitemradio', { name: 'All' }));
+      expect(await screen.findByRole('button', { name: /^Energy: All/ })).not.toHaveTextContent('(yours)');
+      expect(screen.getAllByRole('button', { name: /^Open movement:/ })).toHaveLength(MOVEMENTS.length);
+    });
+
+    it('drops the Athena suggestion when filters are cleared', async () => {
+      const user = userEvent.setup();
+      const target = MOVEMENTS.find((movement) => movement.intensity === 'Green')!;
+      render(
+        <MemoryRouter initialEntries={[`/exercise?athena=${target.id}`]}>
+          <AppLikeHarness initial="🔴 Red" />
+        </MemoryRouter>
+      );
+      expect(screen.getByText(/Suggested by Athena:/)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Clear all filters' }));
+      expect(screen.queryByText(/Suggested by Athena:/)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Energy: All/ })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Clear all filters' })).not.toBeInTheDocument();
+    });
+
     it('keeps an explicit zone when it is chosen again from the menu', async () => {
       const user = userEvent.setup();
       render(<MemoryRouter><AppLikeHarness initial="🟢 Green" /></MemoryRouter>);

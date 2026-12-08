@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Movement } from '../types';
 import MovementDetailContent from './detail/MovementDetailContent';
 import { getMovementImage, isSequenceImage } from '../utils/movementImages';
-import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { Card } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { ZoneDot, zoneFromLegacy } from '@/components/ui/zone-dot';
@@ -22,19 +21,20 @@ const MovementCard: React.FC<MovementCardProps> = ({ movement }) => {
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <Card
         size="sm"
-        className="relative h-full gap-0 py-0 shadow-xs transition-shadow duration-200 hover:shadow-md has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring motion-reduce:transition-none"
+        className="relative h-full flex-row items-center gap-3 p-3 shadow-xs md:flex-col md:items-stretch md:gap-0 md:p-0 transition-shadow duration-200 hover:shadow-md has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring motion-reduce:transition-none"
       >
-        <AspectRatio ratio={4 / 3} className="bg-muted">
+        {/* Phones: compact row with a square thumbnail. Wider screens: 4:3 picture card. */}
+        <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted md:aspect-[4/3] md:size-auto md:w-full md:rounded-none">
           {imageUrl && (
             <img
               src={imageUrl}
               alt={movement.title}
-              className={`absolute inset-0 size-full object-center ${isSequenceImage(movement) ? 'object-contain' : 'object-cover'}`}
+              className={`absolute inset-0 size-full object-center ${isSequenceImage(movement) ? 'object-cover md:object-contain' : 'object-cover'}`}
               referrerPolicy="no-referrer"
             />
           )}
-        </AspectRatio>
-        <div className="flex flex-1 flex-col gap-1.5 p-4">
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:p-4">
           <h3 className="text-base font-medium leading-snug text-foreground">
             <SheetTrigger
               render={<button type="button" />}

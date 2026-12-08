@@ -6,7 +6,7 @@ Each picture has a short "Where this lives in the code" list so you can jump to 
 
 ## 1. App shell and pages
 
-Fit For Cancer is a single web page that swaps its content as you move around. ATHENA, the treatment-day companion, is the front door at `/`. Every other page sits inside a shared frame with one header and a slim footer. Old links such as `/assistant` and `/why-free` are sent to their new homes so bookmarks keep working.
+Fit For Cancer is a single web page that swaps its content as you move around. ATHENA, the treatment-day companion, is the front door at `/`. Almost every other page sits inside a shared frame with one header and a slim footer. The older baseline page at `/baseline` is the exception and has no frame. Old links such as `/assistant` and `/why-free` are sent to their new homes so bookmarks keep working.
 
 ```mermaid
 flowchart TD
@@ -14,8 +14,11 @@ flowchart TD
   B -->|"/"| C["ATHENA page<br/>own header: AthenaHeader"]
   B -->|"/assistant"| D["Redirect to /"]
   B -->|"/why-free"| E["Redirect to /about"]
-  B -->|"anything else"| F["Shared frame<br/>AppHeader + footer"]
+  B -->|"/baseline"| J["Baseline page<br/>no shared frame"]
+  B -->|"a known page"| F["Shared frame<br/>AppHeader + footer"]
+  B -->|"unknown address"| D2["Redirect to /"]
   D --> C
+  D2 --> C
   E --> F
   F --> G["Movement /exercise<br/>Food /nutrition<br/>Energy Bank /energy-bank"]
   F --> H["Resources, About<br/>Data and Roadmap, Support"]
@@ -71,7 +74,7 @@ Where this lives in the code:
 - `api/rateLimit.ts` for the rate limit
 - `api/_lib/athenaConfig.ts` for `ATHENA_TRANSPORT`
 - `components/athena/AthenaCompactCard.tsx` for the cards in the chat, and `components/detail/AthenaDetailSheet.tsx` for the sheet they open (via local state in `components/AthenaAssistantPage.tsx`, without changing the page)
-- `/exercise?athena=ID` and `/nutrition?athena=ID` still open that item's detail sheet on the library pages, for direct links
+- `/exercise?athena=ID` and `/nutrition?athena=ID` are direct links: the library page scrolls to that item's card and moves focus to it. They do not open the detail sheet
 - Deeper detail: `docs/athena-architecture.md`
 
 ## 3. Who decides what
@@ -129,9 +132,9 @@ flowchart TD
 Good to know:
 
 - Browser storage (`localStorage`): cancer type (expires after 14 days), Energy Bank history (latest 30 entries), current fatigue score, zone and time and the "check-in logged" flag (the app also keeps a tab-only copy of these), and a few small markers such as the clear signal.
-- Tab-only storage (`sessionStorage`): a recovery copy of your chat so a reloaded tab does not lose it (up to 80 messages), and the chat password if the server asks for one. The browser throws both away when the tab closes.
+- Tab-only storage (`sessionStorage`): a recovery copy of your chat so a reloaded tab does not lose it (normally the last 80 messages; a message still waiting for its reply, and anything after it, is always kept, and the copy is dropped if it grows past about 250 KB), and the chat password if the server asks for one. The browser throws both away when the tab closes.
 - The server does not store chats. The provider keeps logs for a limited time under its own terms; see `SECURITY.md`.
-- Analytics are anonymous page views and a few generic events. They never include your score, notes or chat.
+- Analytics are anonymous page views and a few events. One of them records the cancer category when someone changes the cancer-type selector (`trackCancerTypeSelected` in `utils/analytics.ts`). They never include your fatigue score, notes or chat.
 - Clearing saved data resets the chat and removes the cancer type, Energy Bank history, fatigue keys, recovery copy and the repeat check-in marker, then tells every other open tab to do the same. It does not remove the chat password; that goes when the tab closes.
 
 Where this lives in the code:

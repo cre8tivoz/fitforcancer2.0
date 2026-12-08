@@ -21,7 +21,7 @@ describe('mobile navigation', () => {
 
   it('opens a header menu with all primary destinations', async () => {
     const user = userEvent.setup();
-    renderApp('/');
+    renderApp('/exercise');
 
     const menuButton = screen.getByRole('button', { name: /open navigation menu/i });
     expect(menuButton).toHaveAttribute('aria-expanded', 'false');
@@ -33,17 +33,17 @@ describe('mobile navigation', () => {
     const mobileMenu = document.querySelector('#mobile-navigation-menu') as HTMLElement;
     expect(mobileMenu).toBeTruthy();
 
-    expect(within(mobileMenu).getByRole('link', { name: /home/i })).toBeInTheDocument();
+    expect(within(mobileMenu).queryByRole('link', { name: /^home/i })).not.toBeInTheDocument();
     expect(within(mobileMenu).getByRole('link', { name: /movement/i })).toBeInTheDocument();
     expect(within(mobileMenu).getByRole('link', { name: /nutrition/i })).toBeInTheDocument();
     expect(within(mobileMenu).getByRole('link', { name: /energy bank/i })).toBeInTheDocument();
-    expect(within(mobileMenu).getByRole('link', { name: /athena/i })).toBeInTheDocument();
+    expect(within(mobileMenu).getByRole('link', { name: /athena/i })).toHaveAttribute('href', '/');
     expect(within(mobileMenu).getByRole('link', { name: /resources/i })).toBeInTheDocument();
   });
 
   it('navigates from the mobile menu and closes it after selection', async () => {
     const user = userEvent.setup();
-    renderApp('/');
+    renderApp('/energy-bank');
 
     await user.click(screen.getByRole('button', { name: /open navigation menu/i }));
     const mobileMenu = document.querySelector('#mobile-navigation-menu') as HTMLElement;

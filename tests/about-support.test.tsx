@@ -27,7 +27,7 @@ afterEach(() => {
 describe('About and Support information architecture', () => {
   it('exposes About and Support as secondary mobile navigation destinations', async () => {
     const user = userEvent.setup();
-    renderRoute('/');
+    renderRoute('/exercise');
 
     await user.click(screen.getByRole('button', { name: /open navigation menu/i }));
     const menu = document.querySelector('#mobile-navigation-menu') as HTMLElement;

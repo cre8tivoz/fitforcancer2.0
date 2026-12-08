@@ -17,9 +17,9 @@ import { ATHENA_SESSION_RECOVERY_KEY, saveRecoverySnapshot, trimForRecovery } fr
 type User = ReturnType<typeof userEvent.setup>;
 
 const renderAssistant = () => {
-  window.history.replaceState({}, '', '/assistant');
+  window.history.replaceState({}, '', '/');
   return render(
-    <MemoryRouter initialEntries={['/assistant']}>
+    <MemoryRouter initialEntries={['/']}>
       <App />
     </MemoryRouter>,
   );
@@ -68,7 +68,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('Stage 2 /assistant working slice', () => {
+describe('Stage 2 working slice (Athena at /)', () => {
   it('holds a food request without a fresh score and completes it from a free-text score plus a dairy restriction', async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn().mockResolvedValue(
@@ -548,7 +548,7 @@ describe('Stage 2 /assistant working slice', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: /energy blitz greek yoghurt/i })).toBeInTheDocument();
     expect(screen.getByTestId('athena-detail-surface')).toHaveStyle({ opacity: '1' });
-    expect(window.location.pathname).toBe('/assistant');
+    expect(window.location.pathname).toBe('/');
     expect(window.location.search).toBe('');
 
     // Android Back / iOS edge swipe.
@@ -583,7 +583,7 @@ describe('Stage 2 /assistant working slice', () => {
     await waitFor(() => expect(clicked.some((link) => link.href === 'blob:carer-summary')).toBe(true));
     const pdfLink = clicked.find((link) => link.href === 'blob:carer-summary')!;
     expect(pdfLink.target).toBe('_blank');
-    expect(window.location.pathname).toBe('/assistant');
+    expect(window.location.pathname).toBe('/');
     expect(screen.getByText('Hello')).toBeInTheDocument();
   });
 });

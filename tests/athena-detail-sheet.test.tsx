@@ -9,7 +9,7 @@ import { AthenaRecommendationRef } from '../types';
 afterEach(() => {
   cleanup();
   document.body.style.overflow = '';
-  window.history.replaceState({}, '', '/preview/athena');
+  window.history.replaceState({}, '', '/');
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -72,7 +72,7 @@ describe('AthenaDetailSheet', () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
-    window.history.replaceState({ idx: 0 }, '', '/preview/athena');
+    window.history.replaceState({ idx: 0 }, '', '/');
 
     render(<DetailSheetHarness initialScrollTop={240} />);
 
@@ -116,7 +116,7 @@ describe('AthenaDetailSheet', () => {
 
   it('pushes one transient history marker without URL leakage and closes cleanly on popstate', async () => {
     const user = userEvent.setup();
-    window.history.replaceState({ custom: 'keep-me' }, '', '/preview/athena');
+    window.history.replaceState({ custom: 'keep-me' }, '', '/');
     const pushStateSpy = vi.spyOn(window.history, 'pushState');
     const backSpy = vi.spyOn(window.history, 'back');
 
@@ -133,15 +133,15 @@ describe('AthenaDetailSheet', () => {
 
     expect(pushStateSpy).toHaveBeenCalledTimes(1);
     const [pushedState, , pushedUrl] = pushStateSpy.mock.calls[0];
-    expect(pushedUrl).toBe('/preview/athena');
-    expect(window.location.pathname).toBe('/preview/athena');
+    expect(pushedUrl).toBe('/');
+    expect(window.location.pathname).toBe('/');
     expect(window.location.search).toBe('');
     expect(pushedState).toMatchObject({ custom: 'keep-me' });
     expect((pushedState as { athenaDetailSheet?: string }).athenaDetailSheet).toBeTruthy();
 
     // Simulate mobile hardware Back / edge-swipe popstate
     act(() => {
-      window.history.replaceState({ custom: 'keep-me' }, '', '/preview/athena');
+      window.history.replaceState({ custom: 'keep-me' }, '', '/');
       fireEvent(window, new PopStateEvent('popstate', { state: { custom: 'keep-me' } }));
     });
 
@@ -157,7 +157,7 @@ describe('AthenaDetailSheet', () => {
     const user = userEvent.setup();
     const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
     const finishBack = () => {
-      window.history.replaceState({}, '', '/preview/athena');
+      window.history.replaceState({}, '', '/');
       fireEvent(window, new PopStateEvent('popstate', { state: {} }));
     };
     render(<DetailSheetHarness />);
@@ -178,9 +178,9 @@ describe('AthenaDetailSheet', () => {
 
   it('consumes the transient history entry once on Escape across repeated opens without double-popping', async () => {
     const user = userEvent.setup();
-    window.history.replaceState({}, '', '/preview/athena');
+    window.history.replaceState({}, '', '/');
     const backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {
-      window.history.replaceState({}, '', '/preview/athena');
+      window.history.replaceState({}, '', '/');
       fireEvent(window, new PopStateEvent('popstate', { state: {} }));
     });
 

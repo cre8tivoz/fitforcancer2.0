@@ -87,7 +87,7 @@ const MENU_ITEM_CLASS =
 
 /**
  * The three-element Athena header: Fit for Cancer logomark menu · Athena ·
- * Energy Bank popover. Shared by /assistant and the /preview/athena harness.
+ * Energy Bank popover. Used by the Athena home screen (/ and /assistant).
  */
 const AthenaHeader: React.FC<AthenaHeaderProps> = ({
   score,

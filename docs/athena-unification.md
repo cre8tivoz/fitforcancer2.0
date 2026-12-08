@@ -115,7 +115,7 @@ The carer summary PDF opens in a new tab (`openCaregiverPdfInNewTab` in `utils/c
 
 ## Build order and sign-off
 
-> **Status (Dec 2026):** Stage 1 merged. Stage 2 is implemented on `/assistant`: the Stage 1 shell (3-element header, compact cards, shared opaque detail sheet), score freshness with one-tap confirm, free-text pending-score resolution, client-passed swap exclusions enforced on both transports, `AbortController` cancellation on score change and clear, and tab-scoped `sessionStorage` recovery (see `docs/athena-architecture.md`). `/` is unchanged; `/preview/athena` remains for the Stage 1 tests. The on-device iOS screen-lock check is still to be done by hand.
+> **Status (Dec 2026):** Stages 1–3 merged. Stage 4 makes Athena the home screen at `/` (old `/assistant` links redirect there), with a rollback switch (`VITE_HOME_ENTRY=legacy`, see `utils/homeEntry.ts`) independent of `ATHENA_TRANSPORT`. The Stage 1 `/preview/athena` harness is retired. The installed app has real icons, opens into Athena, works offline for Food, Movement and Resources after one online visit, never caches API replies, admin pages or exports, and only applies updates when no conversation or draft would be lost (see *Installed app and offline behaviour* in `docs/athena-architecture.md`). The final storage boundary is memory plus a tab-scoped `sessionStorage` snapshot. On-device iPhone and Android checks (installation, 10–15 minute screen lock while cooking) are still to be done by hand.
 
 
 | Stage | Evidence to bring back |

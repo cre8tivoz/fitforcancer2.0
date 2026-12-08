@@ -26,22 +26,24 @@ describe("App.tsx — smoke", () => {
 
   it("renders without crashing", () => {
     renderWithRouter("/");
-    expect(screen.getAllByText(/Fit For Cancer/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: /Hello — I’m Athena/ })).toBeInTheDocument();
   });
 
-  it("renders the 6 desktop navigation links", () => {
-    renderWithRouter("/");
+  it("renders the desktop navigation links on secondary pages, with ATHENA pointing home", () => {
+    renderWithRouter("/exercise");
     const n = nav() as HTMLElement;
     expect(n).toBeTruthy();
-    expect(within(n).getByText("Home")).toBeInTheDocument();
+    expect(within(n).queryByText("Home")).not.toBeInTheDocument();
     expect(within(n).getByText("Exercise")).toBeInTheDocument();
     expect(within(n).getByText("Nutrition")).toBeInTheDocument();
-    expect(within(n).getByText("ATHENA")).toBeInTheDocument();
+    expect(within(n).getByText("Energy Bank")).toBeInTheDocument();
+    expect(within(n).getByText("Resources")).toBeInTheDocument();
+    expect(within(n).getByText("ATHENA").closest("a")).toHaveAttribute("href", "/");
   });
 
   it("opens the mobile navigation menu", async () => {
     const user = userEvent.setup();
-    renderWithRouter("/");
+    renderWithRouter("/exercise");
 
     await user.click(screen.getByRole("button", { name: /open navigation menu/i }));
     const menu = document.querySelector("#mobile-navigation-menu") as HTMLElement;
@@ -114,8 +116,8 @@ describe("App.tsx — smoke", () => {
 
     await user.click(screen.getByRole("button", { name: /open fit for cancer menu/i }));
     await user.click(screen.getByRole("menuitem", { name: /browse movement/i }));
-    await user.click(within(nav()).getByText("Home"));
-    expect(screen.getByText(/Red Zone Active/i)).toBeInTheDocument();
+    await user.click(within(nav()).getByText("ATHENA"));
+    expect(screen.getByRole("button", { name: "Energy Bank, currently 8 out of 10" })).toBeInTheDocument();
   });
 
   it("re-tapping today's current score does not add a duplicate Energy Bank entry", async () => {

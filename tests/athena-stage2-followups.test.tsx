@@ -21,9 +21,9 @@ import {
 type User = ReturnType<typeof userEvent.setup>;
 
 const renderAssistant = () => {
-  window.history.replaceState({}, '', '/assistant');
+  window.history.replaceState({}, '', '/');
   return render(
-    <MemoryRouter initialEntries={['/assistant']}>
+    <MemoryRouter initialEntries={['/']}>
       <App />
     </MemoryRouter>,
   );

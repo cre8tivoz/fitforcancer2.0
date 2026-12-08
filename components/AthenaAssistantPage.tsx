@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Mic, RotateCcw } from 'lucide-react';
+import { Mic, RotateCcw, WifiOff } from 'lucide-react';
 import type { AthenaRecommendationRef, CancerTypeOption } from '../types';
 import type { AthenaSessionState } from '../hooks/useAthenaSession';
 import {
@@ -10,6 +10,7 @@ import {
   type FatigueState,
 } from '../hooks/useFatigueState';
 import { useAthenaAssistant } from '../hooks/useAthenaAssistant';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { usePdfGenerating } from '../hooks/usePdfGenerating';
 import { UseSpeech } from '../hooks/useSpeech';
 import { openCaregiverPdfInNewTab } from '../utils/caregiverPdf';
@@ -40,7 +41,7 @@ import {
 import AthenaHeader, { useLogoMenuHint } from './athena/AthenaHeader';
 import FatigueScoreButtons from './athena/FatigueScoreButtons';
 import AthenaDetailSheet from './detail/AthenaDetailSheet';
-import AthenaCompactCard from './preview/AthenaCompactCard';
+import AthenaCompactCard from './athena/AthenaCompactCard';
 
 const MarkdownMessage = React.lazy(() => import('./MarkdownMessage'));
 
@@ -106,6 +107,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
   const score = fatigueState.score;
   const isStale = score !== null && !isScoreFresh;
 
+  const isOnline = useOnlineStatus();
   const logViewportRef = useRef<HTMLDivElement>(null);
   const { showHint, dismissHint } = useLogoMenuHint('athena-menu-hint');
   const [isScorePickerOpen, setIsScorePickerOpen] = useState(false);
@@ -201,6 +203,8 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
   };
 
   const handleSend = (text?: string) => {
+    // With no signal the draft stays in the box, ready to send once back online.
+    if (!isOnline) return;
     speech.stopListening();
     if (showHint) dismissHint();
     sendMessage(text);
@@ -257,6 +261,18 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
       />
 
       <main className="flex min-h-0 flex-1 flex-col">
+        {!isOnline && (
+          <div className="mx-4 mt-3 flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-700" role="status">
+            <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+            <p>
+              <span className="font-semibold text-slate-800">You’re offline.</span>{' '}
+              Athena needs a connection to reply, so anything you type will wait here until you’re back online.
+              {' '}<Link to="/nutrition" className="underline underline-offset-2">Food</Link>,{' '}
+              <Link to="/exercise" className="underline underline-offset-2">Movement</Link> and{' '}
+              <Link to="/resources" className="underline underline-offset-2">Resources</Link> still work offline once you’ve opened the app online.
+            </p>
+          </div>
+        )}
         {clearIncomplete && (
           <p className="mx-4 mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">
             Cleared in this tab. Your browser blocked part of the clear, so close any other open Fit for Cancer tabs to finish clearing them.
@@ -412,6 +428,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => retryTurn(msg.id)}
+                                    disabled={!isOnline}
                                     className={`${PRIMARY_BUTTON_CLASS} gap-2`}
                                   >
                                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -486,7 +503,10 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
                 )}
                 <span className="hidden text-[11px] text-slate-400 sm:inline">Enter to send · Shift+Enter for a new line</span>
               </PromptInputTools>
-              <PromptInputSubmit status={isLoading ? 'submitted' : 'ready'} disabled={isLoading || !input.trim()} />
+              <PromptInputSubmit
+                status={isLoading ? 'submitted' : 'ready'}
+                disabled={isLoading || !input.trim() || !isOnline}
+              />
             </PromptInputFooter>
           </PromptInput>
         </div>

@@ -3,7 +3,6 @@ import { Routes, Route, Navigate, useNavigate, useLocation, Link, Outlet } from 
 import { AppTab, Recipe } from './types';
 import BrandLockup from './components/BrandLockup';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import HomePage from './components/HomePage';
 import ExercisePage from './components/ExercisePage';
 import NutritionPage from './components/NutritionPage';
 import AthenaAssistantPage from './components/AthenaAssistantPage';
@@ -18,7 +17,8 @@ import {
   useFatigueState,
 } from './hooks/useFatigueState';
 import { clearAthenaSessionRecovery, useAthenaSession } from './hooks/useAthenaSession';
-import { useAthenaStage1Preview } from './hooks/useAthenaStage1Preview';
+import { usePwaUpdate } from './hooks/usePwaUpdate';
+import { HOME_ENTRY, athenaPathFor } from './utils/homeEntry';
 import {
   clearCancerTypePromptDismissed,
   clearEnergyHistory,
@@ -40,34 +40,34 @@ const AboutPage = React.lazy(() => import('./components/AboutPage'));
 const SupportPage = React.lazy(() => import('./components/SupportPage'));
 const DataRoadmapPage = React.lazy(() => import('./components/DataRoadmapPage'));
 const BaselinePage = React.lazy(() => import('./components/BaselinePage'));
-const AthenaUnifiedPreviewPage = React.lazy(() => import('./components/preview/AthenaUnifiedPreviewPage'));
+// Only rendered when the home entry switch is set back to 'legacy'.
+const HomePage = React.lazy(() => import('./components/HomePage'));
+
+const ATHENA_PATH = athenaPathFor(HOME_ENTRY);
 
 const TAB_PATHS: Record<AppTab, string> = {
   [AppTab.HOME]: '/',
   [AppTab.EXERCISE]: '/exercise',
   [AppTab.NUTRITION]: '/nutrition',
   [AppTab.ENERGY_BANK]: '/energy-bank',
-  [AppTab.ASSISTANT]: '/assistant',
+  [AppTab.ASSISTANT]: ATHENA_PATH,
   [AppTab.RESOURCES]: '/resources',
 };
 
-const navItems = [
-  { to: '/', label: 'Home' },
-  { to: '/exercise', label: 'Exercise' },
-  { to: '/nutrition', label: 'Nutrition' },
-  { to: '/energy-bank', label: 'Energy Bank' },
-  { to: '/assistant', label: 'ATHENA' },
-  { to: '/resources', label: 'Resources' },
-];
+const athenaNavItem = { to: ATHENA_PATH, label: 'ATHENA', description: 'Your treatment-day companion', icon: MessageSquare };
+const legacyHomeNavItem = { to: '/', label: 'Home', description: 'Today at a glance', icon: House };
 
+/** With Athena at `/`, the old Home tab and the ATHENA tab become one link. */
 const mobileNavItems = [
-  { to: '/', label: 'Home', description: 'Today at a glance', icon: House },
+  ...(HOME_ENTRY === 'legacy' ? [legacyHomeNavItem] : [athenaNavItem]),
   { to: '/exercise', label: 'Movement', description: 'Energy-aware movement', icon: Dumbbell },
   { to: '/nutrition', label: 'Nutrition', description: 'Low-effort food ideas', icon: UtensilsCrossed },
   { to: '/energy-bank', label: 'Energy Bank', description: 'See your recent check-ins', icon: ChartColumnIncreasing },
-  { to: '/assistant', label: 'ATHENA', description: 'Your treatment-day companion', icon: MessageSquare },
+  ...(HOME_ENTRY === 'legacy' ? [athenaNavItem] : []),
   { to: '/resources', label: 'Resources', description: 'Evidence, support and privacy', icon: BookOpen },
 ];
+
+const navItems = mobileNavItems.map(({ to, label }) => ({ to, label: label === 'Movement' ? 'Exercise' : label }));
 
 const mobileSecondaryNavItems = [
   { to: '/about', label: 'About', description: 'Why Fit For Cancer exists', icon: Info },
@@ -77,6 +77,15 @@ const mobileSecondaryNavItems = [
 
 const CONTROL_FOCUS_CLASS =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--color-bg)]';
+
+/**
+ * Sends old /assistant bookmarks to Athena at `/`. The session lives above the
+ * routes, so the conversation and any unsent draft come along unchanged.
+ */
+const RedirectToAthena: React.FC = () => {
+  const location = useLocation();
+  return <Navigate to={{ pathname: '/', search: location.search, hash: location.hash }} replace />;
+};
 
 const Layout: React.FC = () => {
   const location = useLocation();
@@ -181,8 +190,7 @@ const App: React.FC = () => {
   // survive visiting Resources, Food, Movement or Energy Bank and coming back.
   const athenaSession = useAthenaSession();
   const resetAthenaSession = athenaSession.reset;
-  const athenaStage1Preview = useAthenaStage1Preview();
-  const clearStage1Preview = athenaStage1Preview.clearPreviewData;
+  const location = useLocation();
   const [exerciseZoneFilter, setExerciseZoneFilter] = useState<'🟢 Green' | '🟡 Yellow' | '🔴 Red' | 'All' | null>(null);
   const [recipeZoneFilter, setRecipeZoneFilter] = useState<'🟢 Green' | '🟡 Yellow' | '🔴 Red' | 'All' | null>(null);
   const [recipeSearchQuery, setRecipeSearchQuery] = useState('');
@@ -191,19 +199,18 @@ const App: React.FC = () => {
 
   // `storage` events fire in other same-origin tabs, not in the tab that
   // performed the write. A clear in another tab (Clear Saved Browser Data on
-  // any page, including the preview) wipes this tab's chat and preview too.
+  // any page) wipes this tab's chat and its tab-only recovery snapshot too.
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
       if (!isSavedDataClearEvent(event)) return;
       resetAthenaSession();
       clearAthenaSessionRecovery();
-      clearStage1Preview();
       setEnergyHistoryRefreshKey((current) => current + 1);
     };
 
     window.addEventListener('storage', handleStorage);
     return () => window.removeEventListener('storage', handleStorage);
-  }, [clearStage1Preview, resetAthenaSession]);
+  }, [resetAthenaSession]);
 
   const onExerciseZoneFilterChange = useCallback((zone: '🟢 Green' | '🟡 Yellow' | '🔴 Red' | 'All') => {
     setExerciseZoneFilter((prev) => prev === zone ? null : zone);
@@ -250,42 +257,51 @@ const App: React.FC = () => {
     const reachedEveryTab = broadcastSavedDataClear();
 
     setFatigueState(EMPTY_FATIGUE_STATE);
-    clearStage1Preview();
     setExerciseZoneFilter(null);
     setRecipeZoneFilter(null);
     setEnergyHistoryRefreshKey((current) => current + 1);
     return reachedEveryTab;
-  }, [clearStage1Preview, resetAthenaSession, setFatigueState]);
+  }, [resetAthenaSession, setFatigueState]);
+
+  // A new app version only takes over when nothing would be lost: Athena's
+  // welcome screen with no conversation and no unsent draft. Otherwise it
+  // waits, and starts the next time the app is fully closed and reopened.
+  usePwaUpdate(
+    location.pathname === ATHENA_PATH
+      && athenaSession.messages.length === 0
+      && !athenaSession.input.trim(),
+  );
+
+  const athenaPage = (
+    <AthenaAssistantPage
+      session={athenaSession}
+      fatigueState={fatigueState}
+      fatigueStateHydrated={fatigueStateHydrated}
+      setFatigueState={setFatigueState}
+      recordFatigueCheckIn={recordFatigueCheckIn}
+      onClearSavedData={clearSavedData}
+    />
+  );
 
   return (
     <ErrorBoundary>
       <Routes>
         <Route path="/baseline" element={<React.Suspense fallback={<div className="min-h-screen bg-[color:var(--color-bg)] p-8">Loading…</div>}><BaselinePage /></React.Suspense>} />
-        <Route
-          path="/preview/athena"
-          element={
-            <React.Suspense fallback={<div className="min-h-screen bg-[color:var(--color-bg)] p-8">Loading…</div>}>
-              <AthenaUnifiedPreviewPage preview={athenaStage1Preview} onClearSavedData={clearSavedData} />
-            </React.Suspense>
-          }
-        />
-        {/* Stage 2: /assistant uses the unified mobile Athena shell on its own,
-            outside the older six-tab Layout, so it is never double-wrapped. */}
-        <Route
-          path="/assistant"
-          element={
-            <AthenaAssistantPage
-              session={athenaSession}
-              fatigueState={fatigueState}
-              fatigueStateHydrated={fatigueStateHydrated}
-              setFatigueState={setFatigueState}
-              recordFatigueCheckIn={recordFatigueCheckIn}
-              onClearSavedData={clearSavedData}
-            />
-          }
-        />
+        {/* Athena renders on its own, outside the older six-tab Layout, so it
+            is never double-wrapped. HOME_ENTRY (utils/homeEntry.ts) decides
+            whether it lives at / or, as before Stage 4, at /assistant. */}
+        {HOME_ENTRY === 'athena' ? (
+          <>
+            <Route path="/" element={athenaPage} />
+            <Route path="/assistant" element={<RedirectToAthena />} />
+          </>
+        ) : (
+          <Route path="/assistant" element={athenaPage} />
+        )}
         <Route element={<Layout />}>
-          <Route path="/" element={<HomePageContainer fatigueState={fatigueState} />} />
+          {HOME_ENTRY === 'legacy' && (
+            <Route path="/" element={<HomePageContainer fatigueState={fatigueState} />} />
+          )}
           <Route
             path="/exercise"
             element={
@@ -326,10 +342,12 @@ const App: React.FC = () => {
 const HomePageContainer: React.FC<{ fatigueState: FatigueState }> = ({ fatigueState }) => {
   const navigate = useNavigate();
   return (
-    <HomePage
-      fatigueZone={fatigueState.zone}
-      onNavigate={(tab) => navigate(TAB_PATHS[tab])}
-    />
+    <React.Suspense fallback={<div>Loading...</div>}>
+      <HomePage
+        fatigueZone={fatigueState.zone}
+        onNavigate={(tab) => navigate(TAB_PATHS[tab])}
+      />
+    </React.Suspense>
   );
 };
 

@@ -62,7 +62,7 @@ A JSON response path remains available for non-streaming/backwards-compatible ca
 
 ## Session ownership
 
-`App.tsx` owns one `useAthenaSession()` instance and passes it into the standalone `/assistant` route (`components/AthenaAssistantPage.tsx`, rendered outside the old tabbed `Layout`). The turn logic — held catalogue requests, check-ins, swap exclusions, retry — lives in `hooks/useAthenaAssistant.ts`.
+`App.tsx` owns one `useAthenaSession()` instance and passes it into the Athena home screen (`components/AthenaAssistantPage.tsx`, rendered outside the old tabbed `Layout`). Since Stage 4 Athena lives at `/`; the old `/assistant` address redirects there (keeping any query string) so bookmarks and links still work. `HOME_ENTRY` in `utils/homeEntry.ts` is the rollback switch: building with `VITE_HOME_ENTRY=legacy` restores the previous home page at `/` and Athena at `/assistant`. It is independent of `ATHENA_TRANSPORT`. The turn logic — held catalogue requests, check-ins, swap exclusions, retry — lives in `hooks/useAthenaAssistant.ts`.
 
 `useAthenaSession` owns:
 
@@ -107,7 +107,9 @@ iOS Safari and installed home-screen apps can evict a backgrounded tab (for exam
 
 ### What is deliberately not persisted
 
-ATHENA transcript history is **not** written to `localStorage`, URLs, caches, a database, the server or a cloud account. The only copy outside memory is the tab-scoped `sessionStorage` snapshot above.
+ATHENA transcript history is **not** written to `localStorage`, URLs, caches, a database, the server or a cloud account. The only copy outside memory is the tab-scoped `sessionStorage` snapshot above. This is the final shipped boundary for Stage 4: memory plus the tab-scoped snapshot, nothing else.
+
+The service worker never stores conversation data either (see *Installed app and offline behaviour* below): `/api/*` requests are network-only, and the transcript `.txt` and carer PDF are created as in-memory `blob:` URLs, which service workers do not intercept or cache.
 
 Cloud transcript history and accounts are a separate future product/privacy decision, not an extension of the current route-continuity mechanism.
 
@@ -125,7 +127,7 @@ This prevents a late Gemini response from repopulating a conversation the user h
 
 ### Cross-tab clear
 
-Clear Saved Browser Data calls `broadcastSavedDataClear()`, which writes and immediately removes `fit-for-cancer-clear-signal` in `localStorage`. That fires a `storage` event in every other open tab even when no fatigue keys existed. `isSavedDataClearEvent()` accepts that signal, a `localStorage.clear()` (null key), or removal of the saved fatigue keys. Each receiving tab resets its ATHENA session, wipes its recovery snapshot and clears any open design preview.
+Clear Saved Browser Data calls `broadcastSavedDataClear()`, which writes and immediately removes `fit-for-cancer-clear-signal` in `localStorage`. That fires a `storage` event in every other open tab even when no fatigue keys existed. `isSavedDataClearEvent()` accepts that signal, a `localStorage.clear()` (null key), or removal of the saved fatigue keys. Each receiving tab resets its ATHENA session and wipes its recovery snapshot. (The Stage 1 `/preview/athena` design harness was retired in Stage 4.)
 
 `useFatigueState` suppresses persistence writes until initial browser-storage hydration is complete. This prevents a newly opened tab's temporary null state from looking like a genuine privacy clear to another tab.
 
@@ -139,7 +141,7 @@ Each saved score carries a `recordedAt` timestamp (`fit-for-cancer-fatigue-recor
 - A food or movement request without a fresh score is held behind a one-time check-in prompt (0–10 buttons, "Confirm N/10" for a stale score, or Skip). No network call is made until it resolves.
 - The person can answer by tapping, or in free text ("About a 7, and no dairy" records 7/10 and sends the original request plus the restriction once). A topic pivot ("Forget food, I just want to talk") drops the held request and the reply shows zero cards.
 - Skip keeps an old score stale; it never becomes today's score.
-- Only intentional check-ins write. `utils/athenaTurnIntent.ts` rejects historical, hypothetical and quantity numbers ("I was 8/10 yesterday", "3 appointments"), decimals ("7.5/10"), and ratings of something else ("my pain is 8/10", "the soup is 8/10"). Messages sent while a request is held travel with it when it resolves. Opening `/assistant` never records a check-in.
+- Only intentional check-ins write. `utils/athenaTurnIntent.ts` rejects historical, hypothetical and quantity numbers ("I was 8/10 yesterday", "3 appointments"), decimals ("7.5/10"), and ratings of something else ("my pain is 8/10", "the soup is 8/10"). Messages sent while a request is held travel with it when it resolves. Opening Athena never records a check-in.
 - The Energy Bank popover and the chat chips share one `recordFatigueCheckIn` path in `App.tsx`. Writes are keyed per turn (`turn:<id>`, `pending:<id>`), so retries never duplicate an Energy Bank entry.
 
 ## Swap exclusions
@@ -289,6 +291,27 @@ Opening a recommendation navigates to the corresponding Movement or Nutrition pa
 
 Conversation export resolves recommendation refs back through the canonical catalogue so exported text contains the same recommendation details shown in the UI.
 
+## Installed app and offline behaviour
+
+`vite.config.ts` configures `vite-plugin-pwa`. The installed app is named **Fit for Cancer**, opens at `start_url: "/"` (Athena), and uses icons in `public/` generated from the logomark: `pwa-192x192.png`, `pwa-512x512.png`, `maskable-512x512.png` (Android adaptive icons), `apple-touch-icon.png` (180×180, iOS) and `favicon.ico` / `favicon.svg`.
+
+What the service worker stores (Workbox precache, after one successful online visit):
+
+- the app shell (`index.html`, JavaScript, CSS) and the bundled catalogue — recipes, movements and resources ship inside the JavaScript — plus their images, so Food, Movement and Resources keep working with no signal;
+
+What it never stores:
+
+- `/api/*` responses (explicit `NetworkOnly` route), so no Athena reply is cached;
+- `/baseline`: navigations are excluded from the offline fallback and the admin page's code is left out of the precache;
+- transcript and carer PDF exports (in-memory `blob:` URLs);
+- Google Fonts (the site's CSP `connect-src 'self'` would block the service worker from fetching them), so offline text uses the system font.
+
+A first visit with no connection cannot load; offline support starts after one online visit.
+
+**Offline in Athena.** `hooks/useOnlineStatus.ts` follows `navigator.onLine`. When offline, Athena shows a calm note, keeps any typed message in the box unsent, disables Send and Retry, and points to Food, Movement and Resources. "Just a chat" still works because it is local.
+
+**Safe updates.** The plugin runs in `prompt` mode with `skipWaiting: false`, and `hooks/usePwaUpdate.ts` registers the service worker. A new version downloads in the background and waits. It takes over only when nothing would be lost — Athena's home screen with no conversation and no unsent draft — and otherwise starts the next time every Fit for Cancer window is closed and reopened. If another tab activates the new version, this tab still does not reload until it is in that safe state. (The previous `autoUpdate` + `skipWaiting` setup reloaded the page as soon as a new version installed.)
+
 ## Route and scroll behaviour
 
 Normal entry to the Movement or Nutrition routes resets the document to the top. This prevents React Router's retained document scroll position from making a newly opened catalogue appear to start halfway down or at the bottom.
@@ -323,7 +346,7 @@ The textarea remains editable while ATHENA is responding so the user can draft t
 
 ## Public information architecture
 
-The six primary app destinations remain Home, Movement, Nutrition, Energy Bank, ATHENA and Resources.
+Since Stage 4, Athena is the home screen at `/`. The secondary pages share the tabbed layout with five destinations: ATHENA (`/`), Movement, Nutrition, Energy Bank and Resources. With the `legacy` home entry the old six destinations return (Home at `/`, ATHENA at `/assistant`). `/baseline` stays outside both, behind its own sign-in.
 
 `/about` and `/support` are secondary public/support routes surfaced in the mobile hamburger and site footer. `/why-free` redirects to canonical `/about` for compatibility.
 

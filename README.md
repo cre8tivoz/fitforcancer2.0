@@ -79,7 +79,7 @@ Everything is reached from the logo menu at the top left of every page.
 - **About** — the lived-experience story behind the project.
 - **Data & Roadmap** — what data the app keeps and where the project is heading.
 - **Support** — how people can help keep the app free. It is not treatment support.
-- **Saved data controls** — a chat transcript download, a carer summary PDF, a new-conversation button and "Clear Saved Browser Data", all in the logo menu.
+- **Saved data controls** — a chat transcript download, a carer summary PDF, a new-conversation button and "Clear Saved Browser Data", all in ATHENA's logo menu. The Australian Resources page also has a clear-data button.
 
 ## Why open source?
 

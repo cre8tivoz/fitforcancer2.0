@@ -51,8 +51,8 @@ flowchart TD
   D -->|"wants a suggestion"| E["Catalogue lookup<br/>by Fit For Cancer code"]
   E --> F["Model second pass<br/>writes the reply"]
   F --> G
-  G -->|"delta, reset, error, done"| H["Message and<br/>recommendation cards"]
-  H --> I["Tap a card: /exercise or /nutrition<br/>?athena=ID opens the detail sheet"]
+  G -->|"delta, reset, error, done"| H["Message and compact<br/>recommendation cards"]
+  H --> I["Tap a card: the detail sheet<br/>opens over the chat"]
 ```
 
 Good to know:
@@ -70,7 +70,8 @@ Where this lives in the code:
 - `api/gemini.ts` for checks, both transports and the stream events
 - `api/rateLimit.ts` for the rate limit
 - `api/_lib/athenaConfig.ts` for `ATHENA_TRANSPORT`
-- `components/AthenaRecommendationCard.tsx` for the cards and their links
+- `components/athena/AthenaCompactCard.tsx` for the cards in the chat, and `components/detail/AthenaDetailSheet.tsx` for the sheet they open (via local state in `components/AthenaAssistantPage.tsx`, without changing the page)
+- `/exercise?athena=ID` and `/nutrition?athena=ID` still open that item's detail sheet on the library pages, for direct links
 - Deeper detail: `docs/athena-architecture.md`
 
 ## 3. Who decides what

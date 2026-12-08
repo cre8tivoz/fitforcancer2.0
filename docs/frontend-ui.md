@@ -133,7 +133,7 @@ Other building blocks outside `components/ui/`:
 | Clear-data confirmation | `AthenaHeader.tsx` | A separate Base UI alert dialog outside the menu, so Tab and Shift+Tab move between Cancel and Clear data. Cancel gets focus first and focus returns to the logo button afterwards. |
 | Footer | `Layout` in `App.tsx` | Slim row: Resources · About · Data & Roadmap · Support. |
 
-Athena renders on its own at `/`. Every other route sits inside `Layout`, which supplies `AppHeader`, a `max-w-4xl` content column and the footer. Routes are listed in [ATHENA architecture](athena-architecture.md#public-information-architecture).
+Athena renders on its own at `/`. `/baseline` also sits outside `Layout`. Every other route sits inside `Layout`, which supplies `AppHeader`, a `max-w-4xl` content column and the footer. If `VITE_HOME_ENTRY=legacy` is set, Athena moves to `/assistant` and the older Home page takes `/`. Routes are listed in [ATHENA architecture](athena-architecture.md#public-information-architecture).
 
 The logo menu is also where a one-time hint appears on Athena ("Tap the logo anytime..."). It fades after ten seconds. That bubble is a chartreuse fill with dark text.
 
@@ -173,7 +173,7 @@ Use `ZoneDot` (`components/ui/zone-dot.tsx`). The dot is hidden from screen read
 
 ### Energy Bank
 
-- `components/EnergyBank.tsx` draws the 30-day trend with `ChartContainer` and Recharts. Green, yellow and red bands sit behind the line.
+- `components/EnergyBank.tsx` plots the latest 30 saved check-ins (there is no date cut-off) with `ChartContainer` and Recharts. Green, yellow and red bands sit behind the line.
 - The chart has `role="img"`, an `aria-label`, and an `sr-only` paragraph (linked by `aria-describedby`) that summarises the span of saved check-ins.
 - The history log is an `ItemGroup` of `Item` rows with a `ZoneDot`, a muted date and the note.
 - With no history, it shows an `Empty` state ("No check-ins yet") and a button to check in with Athena.

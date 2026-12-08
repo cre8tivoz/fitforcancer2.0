@@ -43,7 +43,8 @@ The front end is at the repo root (no `src/` folder).
 ```bash
 pnpm install
 pnpm dev        # front end only
-vercel dev      # front end plus the /api routes, needed to try ATHENA locally
+pnpm dlx vercel dev  # front end plus the /api routes, needed to try ATHENA locally
+                     # (or install the Vercel CLI once with `npm i -g vercel`, then run `vercel dev`)
 pnpm lint       # type check (tsc --noEmit)
 pnpm test       # Vitest
 pnpm build      # production build
@@ -115,7 +116,7 @@ Agents: if a task touches one of these, stop and ask the person you are working 
 
 ## Privacy
 
-- There are no user accounts and no app-owned database for ATHENA chat history. Fatigue and Energy Bank data stay in the browser.
+- There are no user accounts and no app-owned database for ATHENA chat history. Fatigue and Energy Bank data are stored in the browser, not in an app database. When someone asks ATHENA a question, the current fatigue score, zone and cancer-type context are sent to the server with the chat and included in the Gemini prompt. They are not stored there.
 - Keep secrets server-side. Do not log or persist chat or health payloads without review.
 - Use synthetic data only in fixtures, tests, screenshots and the review workflow. Never use real health data.
 - More in [SECURITY.md](SECURITY.md).

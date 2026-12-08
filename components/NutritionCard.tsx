@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Recipe } from '../types';
 import { trackNutritionRecipeOpened } from '../utils/analytics';
 import RecipeDetailContent from './detail/RecipeDetailContent';
-import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { Card } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { ZoneDot, zoneFromLegacy } from '@/components/ui/zone-dot';
@@ -26,17 +25,18 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ recipe }) => {
     <Sheet open={isOpen} onOpenChange={handleOpenChange}>
       <Card
         size="sm"
-        className="relative h-full gap-0 py-0 shadow-xs transition-shadow duration-200 hover:shadow-md has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring motion-reduce:transition-none"
+        className="relative h-full flex-row items-center gap-3 p-3 shadow-xs md:flex-col md:items-stretch md:gap-0 md:p-0 transition-shadow duration-200 hover:shadow-md has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring motion-reduce:transition-none"
       >
-        <AspectRatio ratio={4 / 3} className="bg-muted">
+        {/* Phones: compact row with a square thumbnail. Wider screens: 4:3 picture card. */}
+        <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted md:aspect-[4/3] md:size-auto md:w-full md:rounded-none">
           <img
             src={recipe.imageUrl}
             alt={recipe.title}
             className="absolute inset-0 size-full object-cover object-center"
             referrerPolicy="no-referrer"
           />
-        </AspectRatio>
-        <div className="flex flex-1 flex-col gap-1.5 p-4">
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:p-4">
           <h3 className="text-base font-medium leading-snug text-foreground">
             <SheetTrigger
               render={<button type="button" />}
@@ -48,10 +48,14 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ recipe }) => {
           </h3>
           <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
             {zone && <ZoneDot zone={zone} className="text-xs text-muted-foreground" />}
-            <span aria-hidden="true">·</span>
-            <span className="whitespace-nowrap">{recipe.category}</span>
-            <span aria-hidden="true">·</span>
-            <span className="whitespace-nowrap">{recipe.prepTime}</span>
+            <span className="whitespace-nowrap">
+              <span aria-hidden="true" className="mr-1.5">·</span>
+              {recipe.category}
+            </span>
+            <span className="whitespace-nowrap">
+              <span aria-hidden="true" className="mr-1.5">·</span>
+              {recipe.prepTime}
+            </span>
           </p>
         </div>
       </Card>

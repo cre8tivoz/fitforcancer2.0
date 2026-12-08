@@ -527,6 +527,11 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
               {input.trim().length.toLocaleString('en-AU')} of {ATHENA_MAX_MESSAGE_CHARS.toLocaleString('en-AU')} characters)
             </p>
           )}
+          {speech.error && (
+            <p role="status" className="mt-2 text-xs text-slate-600">
+              {speech.error}
+            </p>
+          )}
         </div>
       </main>
 

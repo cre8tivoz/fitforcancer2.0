@@ -1,7 +1,7 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { Movement } from '../../types';
-import { getMovementImage } from '../../utils/movementImages';
+import { getMovementImage, isSequenceImage } from '../../utils/movementImages';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
@@ -34,7 +34,7 @@ const MovementDetailContent: React.FC<MovementDetailContentProps> = ({
           <img
             src={imageUrl}
             alt=""
-            className="size-full object-cover object-center"
+            className={`size-full object-center ${isSequenceImage(movement) ? 'object-contain' : 'object-cover'}`}
             referrerPolicy="no-referrer"
           />
         )}

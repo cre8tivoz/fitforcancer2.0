@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Movement } from '../types';
 import MovementDetailContent from './detail/MovementDetailContent';
-import { getMovementImage } from '../utils/movementImages';
+import { getMovementImage, isSequenceImage } from '../utils/movementImages';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { Card } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -29,7 +29,7 @@ const MovementCard: React.FC<MovementCardProps> = ({ movement }) => {
             <img
               src={imageUrl}
               alt={movement.title}
-              className="absolute inset-0 size-full object-cover object-center"
+              className={`absolute inset-0 size-full object-center ${isSequenceImage(movement) ? 'object-contain' : 'object-cover'}`}
               referrerPolicy="no-referrer"
             />
           )}
@@ -46,10 +46,14 @@ const MovementCard: React.FC<MovementCardProps> = ({ movement }) => {
           </h3>
           <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
             {zone && <ZoneDot zone={zone} className="text-xs text-muted-foreground" />}
-            <span aria-hidden="true">·</span>
-            <span className="whitespace-nowrap">{movement.benefit}</span>
-            <span aria-hidden="true">·</span>
-            <span className="whitespace-nowrap">{movement.duration}</span>
+            <span className="whitespace-nowrap">
+              <span aria-hidden="true" className="mr-1.5">·</span>
+              {movement.benefit}
+            </span>
+            <span className="whitespace-nowrap">
+              <span aria-hidden="true" className="mr-1.5">·</span>
+              {movement.duration}
+            </span>
           </p>
         </div>
       </Card>

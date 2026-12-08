@@ -19,25 +19,37 @@ const isVersionedAsset = ({ origin, pathname, search }: URL) =>
   && /^\/assets\/[^/]+-[\w-]{8}\.(?:js|css|ico|png|svg|jpg|webp|woff2)$/.test(pathname)
   && !pathname.startsWith('/assets/BaselinePage-');
 
-// Old fingerprinted assets kept for open tabs are listed here, so each
-// activation keeps only the previous build's leftovers, never an ever-growing
-// pile from every release.
+// Old fingerprinted assets kept for open tabs. Each activation that has
+// windows open records the assets it set aside and the IDs of the windows
+// open at that moment. A set is kept while any of those windows is still
+// open (a reload or close gives the window a new ID or removes it), then
+// deleted at the next activation, so storage never grows without bound.
+interface RetainedSet {
+  urls: string[];
+  clients: string[];
+}
+
 const RETAINED_LIST_CACHE = 'ffc-retained-assets';
 const RETAINED_LIST_KEY = '/__ffc-retained-assets__';
 
-const readRetained = async (): Promise<Set<string>> => {
+const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
+
+const readRetained = async (): Promise<RetainedSet[]> => {
   try {
     const response = await (await caches.open(RETAINED_LIST_CACHE)).match(RETAINED_LIST_KEY);
-    const urls: unknown = response ? await response.json() : [];
-    return new Set(Array.isArray(urls) ? urls.filter((url): url is string => typeof url === 'string') : []);
+    const value: unknown = response ? await response.json() : [];
+    if (!Array.isArray(value)) return [];
+    return value.filter((set): set is RetainedSet =>
+      typeof set === 'object' && set !== null && isStringArray((set as RetainedSet).urls) && isStringArray((set as RetainedSet).clients));
   } catch {
-    return new Set();
+    return [];
   }
 };
 
-const writeRetained = async (urls: string[]) => {
+const writeRetained = async (sets: RetainedSet[]) => {
   const cache = await caches.open(RETAINED_LIST_CACHE);
-  await cache.put(RETAINED_LIST_KEY, new Response(JSON.stringify(urls), { headers: { 'Content-Type': 'application/json' } }));
+  await cache.put(RETAINED_LIST_KEY, new Response(JSON.stringify(sets), { headers: { 'Content-Type': 'application/json' } }));
 };
 
 self.addEventListener('activate', (event) => {
@@ -48,22 +60,27 @@ self.addEventListener('activate', (event) => {
       await writeRetained([]);
     } else {
       // Workbox normally removes all entries missing from the new manifest.
-      // Open documents may still need to import a chunk from the previous
-      // build, so keep those for now; anything retained by an earlier
-      // activation (two or more builds old) is removed.
+      // Open documents may still need to import a chunk from an older build.
       const cache = await caches.open(precache.strategy.cacheName);
       const currentKeys = new Set(precache.getURLsToCacheKeys().values());
-      const previouslyRetained = await readRetained();
-      const retained: string[] = [];
+      const openIds = new Set(windows.map((client) => client.id));
+      const previous = await readRetained();
+      const stillNeeded = previous.filter((set) => set.clients.some((id) => openIds.has(id)));
+      const keepUrls = new Set(stillNeeded.flatMap((set) => set.urls));
+      const previouslyRetained = new Set(previous.flatMap((set) => set.urls));
+      const newlyRetained: string[] = [];
       await Promise.all((await cache.keys()).map(async (request) => {
-        if (currentKeys.has(request.url)) return;
+        if (currentKeys.has(request.url) || keepUrls.has(request.url)) return;
         if (isVersionedAsset(new URL(request.url)) && !previouslyRetained.has(request.url)) {
-          retained.push(request.url);
+          newlyRetained.push(request.url);
           return;
         }
         await cache.delete(request);
       }));
-      await writeRetained(retained);
+      await writeRetained([
+        ...stillNeeded,
+        ...(newlyRetained.length > 0 ? [{ urls: newlyRetained, clients: [...openIds] }] : []),
+      ]);
     }
     await self.clients.claim();
   })());

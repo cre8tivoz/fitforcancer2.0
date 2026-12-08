@@ -54,8 +54,9 @@ export const speechErrorMessage = (code: string | undefined): string | null => {
     case 'aborted':
     case 'no-speech':
       return null;
-    case 'not-allowed':
     case 'service-not-allowed':
+      return 'Voice input is turned off in this browser or device. On iPhone or iPad, check that Dictation is on in Settings, then try again.';
+    case 'not-allowed':
       return 'Voice input needs microphone access. Allow the microphone for this site in your browser settings, then try again.';
     case 'audio-capture':
       return 'No microphone was found. Check that one is connected, then try again.';

@@ -69,6 +69,16 @@ describe('UseSpeech', () => {
     expect(result.current.error).toMatch(/microphone/i);
   });
 
+  it('points iPhone and iPad users to Dictation when the speech service is off', () => {
+    install();
+    const { result } = renderHook(() => UseSpeech(() => {}));
+    act(() => result.current.toggleListening());
+    act(() => {
+      FakeRecognition.instances[0].onerror?.({ error: 'service-not-allowed' });
+    });
+    expect(result.current.error).toMatch(/dictation/i);
+  });
+
   it('recovers if start() throws because a session is already running', () => {
     install();
     const { result } = renderHook(() => UseSpeech(() => {}));

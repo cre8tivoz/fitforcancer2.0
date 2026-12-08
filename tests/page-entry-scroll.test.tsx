@@ -169,8 +169,9 @@ describe('Movement and Nutrition page entry scroll', () => {
     );
 
     scrollTo.mockClear();
-    await user.click(screen.getByRole('radio', { name: '🟡 Yellow' }));
-    await waitFor(() => expect(screen.queryByText(/From ATHENA:/i)).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: /^Energy: / }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Yellow' }));
+    await waitFor(() => expect(screen.queryByText(/Suggested by Athena/i)).not.toBeInTheDocument());
     expect(scrollTo).not.toHaveBeenCalled();
   });
 

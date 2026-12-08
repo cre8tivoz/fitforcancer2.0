@@ -114,15 +114,16 @@ describe('ATHENA recommendation destinations', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/highlighted below/i)).toHaveTextContent('Brisk Walking');
+    expect(screen.getByText(/Suggested by Athena/i)).toHaveTextContent('Brisk Walking');
     expect(screen.getByText('Brisk Walking')).toBeInTheDocument();
     const target = screen.getByLabelText('ATHENA recommendation: Brisk Walking');
     await waitFor(() => expect(document.activeElement).toBe(target));
 
-    await user.click(screen.getByRole('radio', { name: '🟡 Yellow' }));
+    await user.click(screen.getByRole('button', { name: /^Energy: Red/ }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Yellow' }));
 
     expect(screen.getByTestId('location')).toHaveTextContent('/exercise');
-    expect(screen.queryByText(/From ATHENA:/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Suggested by Athena/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Brisk Walking')).not.toBeInTheDocument();
   });
 

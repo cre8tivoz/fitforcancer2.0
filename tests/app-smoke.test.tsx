@@ -65,7 +65,8 @@ describe("App.tsx — smoke", () => {
     renderWithRouter("/exercise");
 
     expect(screen.getByText("Brisk Walking")).toBeInTheDocument();
-    await user.click(screen.getByRole("radio", { name: /red/i }));
+    await user.click(screen.getByRole("button", { name: /^Energy: / }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Red" }));
 
     expect(screen.queryByText("Brisk Walking")).not.toBeInTheDocument();
     expect(screen.getByText("Diaphragmatic Breathing")).toBeInTheDocument();
@@ -76,7 +77,8 @@ describe("App.tsx — smoke", () => {
     const user = userEvent.setup();
     renderWithRouter("/exercise");
 
-    await user.click(screen.getByRole("radio", { name: /yellow/i }));
+    await user.click(screen.getByRole("button", { name: /^Energy: / }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Yellow" }));
     expect(screen.getByText("Supported Balance Practice")).toBeInTheDocument();
     expect(screen.getByText("Short Easy Walk")).toBeInTheDocument();
   });

@@ -87,7 +87,7 @@ describe('mobile responsive interaction regressions', () => {
     expect(energy).toHaveClass('min-h-11');
   });
 
-  it('keeps the Movement energy filter within narrow mobile viewports', () => {
+  it('keeps the Movement energy filter as a single menu button that wraps within the viewport', () => {
     render(
       <MemoryRouter>
         <ExercisePage
@@ -99,8 +99,10 @@ describe('mobile responsive interaction regressions', () => {
       </MemoryRouter>,
     );
 
-    const zoneGroup = screen.getByRole('radiogroup', { name: /energy filter/i });
-    expect(zoneGroup).toHaveClass('max-w-full', 'overflow-x-auto');
-    expect(zoneGroup.parentElement).toHaveClass('w-full', 'min-w-0');
+    const energy = screen.getByRole('button', { name: /^Energy: Yellow/ });
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+    expect(energy.parentElement).toHaveClass('flex-wrap', 'min-w-0');
+    expect(energy).toHaveClass('min-h-11');
   });
+
 });

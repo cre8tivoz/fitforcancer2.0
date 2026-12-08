@@ -98,17 +98,20 @@ describe('Filters are keyboard accessible (#102)', () => {
     expect(trigger).toHaveFocus();
   });
 
-  it('supports arrow keys in the Movement energy filter', async () => {
+  it('supports arrow keys in the Movement energy filter menu', async () => {
     const user = userEvent.setup();
     renderAt('/exercise');
-    const group = await screen.findByRole('radiogroup', { name: /energy filter/i });
-    const radios = within(group).getAllByRole('radio');
-    radios[0].focus();
-    await user.keyboard('{ArrowRight}');
-    expect(radios[1]).toHaveFocus();
-    expect(radios[1]).toHaveAttribute('aria-checked', 'true');
-    expect(radios.filter((radio) => radio.tabIndex === 0)).toEqual([radios[1]]);
+    const trigger = await screen.findByRole('button', { name: /^Energy: / });
+    trigger.focus();
+    await user.keyboard('{Enter}');
+    const items = await screen.findAllByRole('menuitemradio');
+    expect(items.map((item) => item.textContent)).toEqual(['All', 'Green', 'Yellow', 'Red']);
+    await user.keyboard('{ArrowDown}');
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: /^energy: green/i })).toHaveFocus();
   });
+
 });
 
 describe('Athena message size limits (#101)', () => {

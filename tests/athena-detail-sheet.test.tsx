@@ -129,7 +129,7 @@ describe('AthenaDetailSheet', () => {
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Diaphragmatic Breathing' })).toBeInTheDocument();
-    expect(screen.getByText(/Things to watch/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /before you start/i })).toBeInTheDocument();
 
     expect(pushStateSpy).toHaveBeenCalledTimes(1);
     const [pushedState, , pushedUrl] = pushStateSpy.mock.calls[0];

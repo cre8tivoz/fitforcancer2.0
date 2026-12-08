@@ -22,6 +22,41 @@ The project is built from lived experience, is free for users, and has no paid f
 
 > Fit For Cancer does not replace an oncology team, GP, dietitian, physiotherapist or other qualified health professional. ATHENA provides general information and practical support, not diagnosis or treatment decisions.
 
+## Fresh look (December 2026)
+
+The app has just had a full visual refresh. In short:
+
+- One calm, light header and logo menu on every page. Tap the logo to get to Food, Movement, Energy Bank, Resources and the rest.
+- Quieter cards. Each card shows a picture that fits properly, a title and one line of detail. Everything else is one tap away.
+- No emoji and no chips. Energy levels use a small coloured dot, and filters are a single menu button.
+- Safety notes stay close but out of the way, in a "Before you start" section inside each movement.
+- Sources sit behind a small popover instead of cluttering the page.
+- A new Energy Bank chart shows your check-ins over time.
+- Colours are chosen so text and focus rings stay easy to read.
+
+The details for developers and designers are in the [front-end UI guide](docs/frontend-ui.md).
+
+### Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/01-athena.png" width="200" alt="Athena home screen with a greeting and quick-start buttons for Food, Movement, Australian Resources and Just a chat"><br><sub>Athena home</sub></td>
+    <td align="center"><img src="screenshots/02-athena-recommendations.png" width="200" alt="An Athena conversation with two recommendation cards, Brisk Walking and a Protein-Packed Berry Smoothie, each with a photo and a coloured energy dot"><br><sub>Athena with suggestions</sub></td>
+    <td align="center"><img src="screenshots/03-movement.png" width="200" alt="The Movement library, a list of cards with photos, energy zone dots and durations"><br><sub>Movement</sub></td>
+    <td align="center"><img src="screenshots/04-nutrition.png" width="200" alt="The Nutrition library with a search box, filter menus and recipe cards with photos"><br><sub>Nutrition</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/05-detail-sheet.png" width="200" alt="A recipe detail sheet showing a large photo, a short note on why it may help, a side-effect note and the ingredients"><br><sub>Recipe detail</sub></td>
+    <td align="center"><img src="screenshots/06-energy-bank.png" width="200" alt="Energy Bank with the latest score, entries saved and a fatigue trend chart over two weeks with green, yellow and red bands"><br><sub>Energy Bank</sub></td>
+    <td align="center"><img src="screenshots/07-resources.png" width="200" alt="The Evidence and Resources page listing Australian support organisations and sources"><br><sub>Resources</sub></td>
+    <td align="center"><img src="screenshots/08-logo-menu.png" width="200" alt="The logo menu open over Athena, listing Browse, Conversation and Data, Project and Privacy sections"><br><sub>Logo menu</sub></td>
+  </tr>
+</table>
+
+<p align="center"><img src="screenshots/09-desktop.png" width="640" alt="Athena on a desktop screen, with the chat kept to a comfortable reading width"></p>
+
+All screenshots use made-up example data. They contain no real health information.
+
 ## ATHENA
 
 ATHENA is the main connective layer across Fit For Cancer.
@@ -34,12 +69,17 @@ That separation is intentional. It lets ATHENA feel conversational without handi
 
 ## What is in the app
 
-- **ATHENA** — conversational treatment-day support and guidance.
-- **Movement** — fatigue-aware exercise and movement options with practical safety notes.
-- **Nutrition** — recipes and food ideas designed around common treatment-day needs.
-- **Energy Bank** — simple browser-local check-ins for noticing fatigue patterns.
-- **Resources** — Australian evidence sources, support organisations and privacy information.
+Everything is reached from the logo menu at the top left of every page.
+
+- **ATHENA** — conversational treatment-day support and guidance. She lives on the home page.
+- **Food** — recipes and food ideas designed around common treatment-day needs, with search and filters.
+- **Movement** — fatigue-aware exercise options. Safety notes are in "Before you start" on each movement.
+- **Energy Bank** — simple browser-local fatigue check-ins, shown as a chart over time. A caregiver PDF can be made from it.
+- **Australian Resources** — Australian evidence sources, support organisations and privacy information.
 - **About** — the lived-experience story behind the project.
+- **Data & Roadmap** — what data the app keeps and where the project is heading.
+- **Support** — how people can help keep the app free. It is not treatment support.
+- **Saved data controls** — a chat transcript download, a carer summary PDF, a new-conversation button and "Clear Saved Browser Data", all in the logo menu.
 
 ## Why open source?
 
@@ -83,7 +123,8 @@ To exercise ATHENA locally, create a local environment file based on `.env.examp
 Set server-side `ATHENA_TRANSPORT=sdk` to exercise the pinned Vercel AI SDK
 integration. The default `legacy` transport remains available during preview
 review. Both connect directly to Google with `GEMINI_API_KEY` and the same
-Gemini 2.5 Flash settings; Google remains responsible for model usage and billing.
+model settings (`gemini-3.6-flash`, set in `api/_lib/athenaConfig.ts`); Google
+remains responsible for model usage and billing.
 
 The opt-in [ATHENA review workflow](docs/athena-review-workflow.md) accepts
 synthetic samples only. It runs locally, does not capture production chats and
@@ -99,25 +140,28 @@ pnpm build
 
 ## Current stack
 
-- React 19
-- TypeScript
-- Vite
-- Tailwind CSS
-- React Router
-- Vercel Serverless Functions
-- Gemini 2.5 Flash behind the server-side ATHENA API boundary
+- React 19 and TypeScript, built with Vite
+- Tailwind CSS v4
+- shadcn/ui components built on Base UI (`@base-ui/react`), with Lucide icons and Recharts for the Energy Bank chart
+- React Router, plus a service worker so the app works as an installable web app (PWA)
+- Vercel Serverless Functions for the ATHENA API
+- Gemini (`gemini-3.6-flash`) behind the server-side ATHENA API boundary
 - Pinned Vercel AI SDK with the direct Google provider (server-side opt-in)
 - Vitest + Testing Library
 - Optional Upstash rate limiting
 
 The AI-provider implementation is an infrastructure detail rather than the product itself. ATHENA's product behaviour, app-owned recommendation logic and safety boundaries should remain clear even if that infrastructure changes in future.
 
-## Technical documentation
+## Documentation
 
+- [All documentation](docs/README.md)
+- [Front-end UI guide](docs/frontend-ui.md)
+- [How it fits together](docs/how-it-fits-together.md) (diagrams)
 - [ATHENA architecture](docs/athena-architecture.md)
 - [ATHENA + AI Elements](docs/athena-ai-elements.md)
 - [Recommendation correctness](docs/athena-recommendation-correctness.md)
 - [Product roadmap](docs/product-roadmap.md)
+- [AGENTS.md](AGENTS.md) — a short guide for AI coding tools and new contributors
 - [Security and privacy notes](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)
 - [Code of Conduct](CODE_OF_CONDUCT.md)

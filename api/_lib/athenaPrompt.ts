@@ -1,4 +1,4 @@
-import type { CancerTypeOption, ChatContext, ChatMessage } from "../../types";
+import type { CancerTypeOption, ChatContext, ChatMessage, DietaryRestrictions } from "../../types";
 import { buildClinicalKnowledgeBaseText } from "../../utils/clinical_guidelines.js";
 import { buildTreatmentInformationText } from "../../utils/treatmentInformation.js";
 import { buildVerifiedResourcesPromptBlock } from "../../utils/verifiedResources.js";
@@ -15,6 +15,25 @@ const formatCancerTypeLabel = (cancerType?: CancerTypeOption, isMyelomaPatient?:
   return "Not specified";
 };
 
+// Restrictions the user stated earlier in the chat. The client sends them as
+// structured context so they survive history trimming; the server has already
+// validated them against the known allergen keys. They apply to every food
+// suggestion, including a general idea offered when no catalogue item fits.
+const buildFoodRestrictionsBlock = (restrictions?: DietaryRestrictions): string => {
+  if (!restrictions) return "";
+  const items: string[] = [];
+  if (restrictions.vegan) items.push("vegan (no animal products)");
+  else if (restrictions.vegetarian) items.push("vegetarian (no meat or fish)");
+  for (const allergen of restrictions.excludedAllergens ?? []) items.push(`no ${allergen.replace(/_/g, " ")}`);
+  if (!items.length) return "";
+  return `FOOD RESTRICTIONS STATED EARLIER IN THIS CHAT
+The user said earlier in this conversation (some of it may no longer be shown) that their food must be: ${items.join("; ")}.
+- Every food or drink suggestion must respect these, including any general idea you offer when no catalogue recipe fits.
+- If you cannot think of a suitable idea, say so plainly rather than suggesting something that breaks a restriction.
+- Do not quote these back as the user's words; just follow them.
+
+`;
+};
 
 const getSystemInstruction = (
   context?: ChatContext,
@@ -30,6 +49,8 @@ const getSystemInstruction = (
     baseline.clarifyTendency !== DEFAULT_ATHENA_BASELINE.clarifyTendency ||
     baseline.extraGuidance.length > 0
   );
+
+  const foodRestrictionsBlock = buildFoodRestrictionsBlock(context?.dietaryRestrictions);
 
   return `
 ${buildClinicalKnowledgeBaseText(effectiveCancerType)}
@@ -177,7 +198,7 @@ Use cancer type silently unless it materially changes the answer.
 RESPONSE PRINCIPLE
 Before answering, ask yourself silently: "What is the least cognitively demanding response that will actually help this person right now?"
 
-VERIFIED SOURCE LIST — ONLY SURFACE WHEN THE USER ASKS FOR EVIDENCE OR SOURCES
+${foodRestrictionsBlock}VERIFIED SOURCE LIST — ONLY SURFACE WHEN THE USER ASKS FOR EVIDENCE OR SOURCES
 ${buildVerifiedResourcesPromptBlock()}
 ${hasTuning ? `
 CONVERSATIONAL CALIBRATION

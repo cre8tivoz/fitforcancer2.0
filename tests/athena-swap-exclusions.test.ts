@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import handler, { clientExclusionsFrom, executeBoundedRecommendationCalls, recipeConstraintsFor } from "../api/gemini";
 import { executeAthenaRecommendationTool } from "../utils/athenaRecommendations";
+import { getSystemInstruction } from "../api/_lib/athenaPrompt.js";
 
 const sse = (payload: unknown) => new Response(`data: ${JSON.stringify(payload)}\n\n`, {
   status: 200,
@@ -178,5 +179,50 @@ describe("deterministic swap exclusions", () => {
     expect(done).toContain('{"kind":"movement","id":"18"}');
     expect(done).not.toContain('"id":"16"');
     expect(done).not.toContain('"id":"17"');
+  });
+
+  it.each(["legacy", "sdk"] as const)("tells the final reply about restrictions kept only in context on the %s transport", async (transport) => {
+    process.env.GEMINI_API_KEY = "synthetic-test-key";
+    if (transport === "sdk") process.env.ATHENA_TRANSPORT = "sdk";
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    let call = 0;
+    const bodies: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (new URL(url).hostname !== "generativelanguage.googleapis.com") throw new Error(`Unexpected route ${url}`);
+      call += 1;
+      bodies.push(String(init?.body ?? ""));
+      const toolCall = candidate([{ functionCall: { id: "food-call", name: "recommend_recipe", args: { count: 1 } } }]);
+      const text = candidate([{ text: "Nothing in the app fits, but here is a simple idea." }]);
+      if (url.includes(":streamGenerateContent")) return sse(call === 1 ? toolCall : text);
+      return json(call === 1 ? toolCall : text);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const output = makeStreamingResponse();
+    await handler({
+      method: "POST",
+      headers: { accept: "text/event-stream", "x-forwarded-for": `10.9.2.${transport === "sdk" ? 2 : 3}` },
+      body: {
+        // The restriction was trimmed out of the history; only the context still carries it.
+        history: [{ role: "user", content: "Something to eat please" }],
+        context: { fatigueScore: 7, dietaryRestrictions: { excludedAllergens: ["milk", "tree_nut"], vegan: true } },
+      },
+    } as any, output.res as any);
+
+    expect(output.out.chunks.find((chunk) => chunk.startsWith("event: done"))).toBeDefined();
+    expect(bodies.length).toBeGreaterThanOrEqual(2);
+    const finalRequest = bodies[bodies.length - 1];
+    expect(finalRequest).toContain("FOOD RESTRICTIONS STATED EARLIER IN THIS CHAT");
+    expect(finalRequest).toContain("vegan (no animal products)");
+    expect(finalRequest).toContain("no milk");
+    expect(finalRequest).toContain("no tree nut");
+    expect(finalRequest).toContain("including any general idea you offer when no catalogue recipe fits");
+  });
+
+  it("adds no restrictions section when none were stated", () => {
+    const context = { fatigueScore: 7, fatigueZone: null, isMyelomaPatient: false };
+    expect(getSystemInstruction(context)).not.toContain("FOOD RESTRICTIONS STATED EARLIER");
+    expect(getSystemInstruction({ ...context, dietaryRestrictions: { excludedAllergens: [] } })).not.toContain("FOOD RESTRICTIONS STATED EARLIER");
   });
 });

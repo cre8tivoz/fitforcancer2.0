@@ -7,9 +7,9 @@ Current local primitives live under `components/ai-elements/`:
 - `Conversation`, `ConversationContent`, `ConversationScrollButton`
 - `Message`, `MessageContent`, `MessageResponse`
 - `PromptInput`, `PromptInputTextarea`, `PromptInputSubmit` and composition helpers
-- `Suggestions`, `Suggestion`
+- `Suggestions`, `Suggestion` (still in the folder and tested, but the welcome screen no longer uses them; see *Starting a conversation* below)
 
-Each local file contains an upstream source reference so future changes can be compared deliberately against the official project.
+The four files are `conversation.tsx`, `message.tsx`, `prompt-input.tsx` and `suggestion.tsx`. Each local file contains an upstream source reference so future changes can be compared deliberately against the official project.
 
 ## Why the source is adapted locally
 
@@ -18,7 +18,7 @@ Fit For Cancer is an existing Vite + React 19 + Tailwind 4 app with:
 - its own Gemini transport;
 - its own `ChatMessage` contract;
 - memory-only ATHENA session ownership;
-- first-party Movement/Nutrition recommendation cards;
+- first-party Movement/Nutrition recommendation cards (compact cards that open a detail sheet);
 - existing Markdown rendering;
 - established privacy/reset behaviour.
 
@@ -58,7 +58,7 @@ The pending assistant message is created when the user sends. Before the first t
 
 If the server emits an app-level `reset` event because a first-pass Gemini stream later requests a first-party tool, the accumulated provisional text is cleared and the same pending message is reused for the streamed synthesis response.
 
-First-party `AthenaRecommendationCard` components remain attached to the assistant message that produced their structured recommendation refs. Recommendation refs are attached when the streamed response completes.
+First-party compact cards (`components/athena/AthenaCompactCard.tsx`) stay attached to the assistant message that produced their structured recommendation refs. Recommendation refs are attached when the streamed response completes. A card opens the shared detail sheet (`components/detail/AthenaDetailSheet.tsx`) rather than leaving the chat. See the [Front-end UI guide](frontend-ui.md) for how the cards are built.
 
 Per-message download controls are intentionally not rendered inside ATHENA replies.
 
@@ -73,20 +73,28 @@ ATHENA uses the `PromptInput` composition pattern with a multiline textarea.
 - while ATHENA is responding, the textarea stays enabled so the next thought can be drafted without enabling a concurrent send. Keyboard submission can retain textarea focus; clicking the send button moves focus to that control and the current UI does not automatically refocus the textarea.
 - submit and voice controls remain blocked during the active request, and the page-level send handler also rejects concurrent requests.
 
-The plain-text transcript download is intentionally rendered **outside and immediately below** the complete `PromptInput` form. It is a single unobtrusive line rather than another header pill.
-
 ### Export controls
 
-ATHENA currently has two different export actions; they are not interchangeable:
+ATHENA has two export actions. They are not interchangeable, and both now live in the logo menu in the header, under **Conversation & Data**:
 
-- **Download chat transcript (.txt)** — below the composer; exports the current conversation and canonical recommendation metadata through `utils/chatExport.ts`.
-- **Caregiver PDF** — in the ATHENA header; generates a structured fatigue/Energy Bank summary through `utils/caregiverPdf.ts` and does not contain the ATHENA transcript.
+- **Download chat transcript (.txt)** exports the current conversation and canonical recommendation metadata through `utils/chatExport.ts`.
+- **Carer summary PDF** generates a structured fatigue/Energy Bank summary through `utils/caregiverPdf.ts` and does not contain the ATHENA transcript.
 
-Keeping both outside individual `Message` components prevents repeated download actions from accumulating inside the conversation log.
+Keeping both out of individual `Message` components prevents repeated download actions from accumulating inside the conversation log.
 
-### Suggestions
+### Starting a conversation
 
-The initial Nutrition, Movement and Just a chat actions use the local `Suggestion` primitive rather than bespoke starter buttons.
+The welcome screen shows a row of direct destinations (Food, Movement, Australian Resources and "Just a chat") as ordinary links and a button in `AthenaAssistantPage.tsx`. They are not built from the `Suggestion` primitive.
+
+## Styling rules for this surface
+
+These match the rest of the app. The full guide is [Front-end UI guide](frontend-ui.md).
+
+- **Chartreuse (`brand-lime`, `#c8e44a`) is a fill only.** In the chat it fills the user's message bubble and the send button, always with dark `brand-ink` text. It is also the fill of the logo-menu hint and the small "thinking" dot. It is never text, a border or a focus ring. `tests/athena-ui-refresh.test.tsx` fails if `ring-`, `border-`, `text-`, `outline-` or `divide-brand-lime` appears in the Athena UI files.
+- **Focus uses `ring-ring`** (dark olive `#4d5c12`). The prompt box uses `focus-within:border-ring focus-within:ring-ring/30`.
+- **Tap targets** are at least 44px (`min-h-11`, `min-w-11`) on buttons, including the jump-to-latest button and the send button.
+- **No emoji or decorative icons.** Zones appear as a `ZoneDot` plus the word.
+- **Reduced motion** is respected: the conversation uses `usePrefersReducedMotion` to switch smooth scrolling to instant, and the arrival highlight in `index.css` is switched off.
 
 ## State and transport boundaries
 
@@ -97,7 +105,7 @@ Those remain Fit For Cancer responsibilities:
 - `useAthenaSession` owns transcript, draft, loading state and stale-request invalidation.
 - `services/geminiService.ts` owns the browser request contract and consumes the app-level SSE response.
 - `/api/gemini` owns Gemini orchestration, server-side streaming and first-party tool execution.
-- Movement/Nutrition recommendation refs/cards remain Fit For Cancer data/UI.
+- Movement/Nutrition recommendation refs/cards remain Fit For Cancer data/UI (`AthenaCompactCard`, `AthenaDetailSheet`).
 - privacy clear/reset and cross-tab invalidation remain app-owned behaviour.
 - chat transcript and caregiver PDF generation remain Fit For Cancer-owned client utilities, not AI Elements features.
 
@@ -116,7 +124,7 @@ When reviewing a future AI Elements update:
 1. compare the relevant official component source against the local file;
 2. identify useful interaction/accessibility improvements;
 3. preserve Fit For Cancer's Vite/Gemini/session boundaries;
-4. preserve the current transcript-download placement outside/below the composer unless there is an explicit product decision to change it;
+4. preserve the current export placement (logo menu, under Conversation & Data) unless there is an explicit product decision to change it;
 5. avoid introducing AI SDK, Next.js or new runtime dependencies unless there is a separately approved architectural reason;
 6. run the ATHENA UI/session/streaming regression suite after any behavioural change.
 

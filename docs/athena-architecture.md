@@ -62,7 +62,7 @@ A JSON response path remains available for non-streaming/backwards-compatible ca
 
 ## Session ownership
 
-`App.tsx` owns one `useAthenaSession()` instance and passes it into the Athena home screen (`components/AthenaAssistantPage.tsx`, rendered outside the old tabbed `Layout`). Since Stage 4 Athena lives at `/`; the old `/assistant` address redirects there (keeping any query string) so bookmarks and links still work. `HOME_ENTRY` in `utils/homeEntry.ts` is the rollback switch: building with `VITE_HOME_ENTRY=legacy` restores the previous home page at `/` and Athena at `/assistant`. It is independent of `ATHENA_TRANSPORT`. The turn logic — held catalogue requests, check-ins, swap exclusions, retry — lives in `hooks/useAthenaAssistant.ts`.
+`App.tsx` owns one `useAthenaSession()` instance and passes it into the Athena home screen (`components/AthenaAssistantPage.tsx`, rendered on its own, outside the shared `Layout` that wraps the other pages). Since Stage 4 Athena lives at `/`; the old `/assistant` address redirects there (keeping any query string) so bookmarks and links still work. `HOME_ENTRY` in `utils/homeEntry.ts` is the rollback switch: building with `VITE_HOME_ENTRY=legacy` restores the previous home page at `/` and Athena at `/assistant`. It is independent of `ATHENA_TRANSPORT`. The turn logic — held catalogue requests, check-ins, swap exclusions, retry — lives in `hooks/useAthenaAssistant.ts`.
 
 `useAthenaSession` owns:
 
@@ -156,7 +156,7 @@ ATHENA chat history is memory-only apart from the tab-scoped recovery snapshot, 
 - Energy Bank history is browser-local and capped to the most recent 30 entries;
 - fatigue score, fatigue zone, its `recordedAt` timestamp and daily-check-in state are persisted for continuity.
 
-The logo menu (and the Resources surface) expose the saved-data clear path, which clears browser-local context/history and resets ATHENA's in-memory session.
+The logo menu on Athena (**Privacy > Clear Saved Browser Data**) and the Resources page expose the saved-data clear path, which clears browser-local context/history and resets ATHENA's in-memory session. In the logo menu the action opens a separate alert dialog ("Clear saved browser data?") rather than a second step inside the menu. Cancel gets focus first, Tab and Shift+Tab move between Cancel and Clear data, and focus returns to the logo button afterwards.
 
 ## Gemini/provider boundary
 
@@ -253,7 +253,7 @@ For conversational novelty requests such as "another recipe" or "something diffe
 
 This remains one bounded tool round followed by one synthesis call with function calling disabled. It is not an autonomous or recursive agent loop.
 
-If the streamed first-pass selection finishes with `STOP` but produces neither usable text nor a complete tool call, ATHENA may retry that same selection once with unary `generateContent`. Gemini 3.6 Flash uses medium thinking on every generation call, including recovery, with a provisional 4096-token ceiling shared by thinking and output. Thinking text is excluded from user-visible replies. See `athena-gemini3-migration.md` for the live validation gate. The recovered result returns to the existing bounded tool/synthesis flow, and no further retry loop is permitted.
+If the streamed first-pass selection finishes with `STOP` but produces neither usable text nor a complete tool call, ATHENA may retry that same selection once with unary `generateContent`. Gemini 3.6 Flash uses medium thinking on every generation call, including recovery, with a provisional 4096-token ceiling shared by thinking and output. Thinking text is excluded from user-visible replies. See the archived [Gemini 3 migration record](archive/athena-gemini3-migration.md) for the original validation gate, and the [model evaluation](evaluations/athena-model-quality-2026-11-04.md) for the current model choice. The recovered result returns to the existing bounded tool/synthesis flow, and no further retry loop is permitted.
 
 If that recovery still produces no usable text/tool output, the server logs only response-shape metadata (finish reason, candidate/part counts and part kinds) for troubleshooting. Prompt text, response text, function arguments, fatigue/cancer context and conversation history are not included in that diagnostic.
 
@@ -285,9 +285,11 @@ The streamed completion event may contain refs shaped as:
 
 The browser validates and deduplicates these refs. It does not trust Gemini-provided presentation data.
 
-`AthenaRecommendationCard` resolves the ref against the canonical client-side catalogue and renders the real item image, metadata and safety note. Unknown/stale IDs render nothing.
+In the chat, `components/athena/AthenaCompactCard.tsx` resolves each ref against the canonical client-side catalogue and renders a compact card in the same shape as the Food and Movement cards: thumbnail, title and one meta line (zone dot and word, then items joined with "·", built by `components/athena/RecommendationMeta.tsx`). Unknown/stale IDs render nothing.
 
-Opening a recommendation navigates to the corresponding Movement or Nutrition page, temporarily exposes the target even if an old manual filter would hide it, focuses/highlights it, and then returns control to normal filtering as soon as the user changes a filter/search control.
+Tapping a card opens `components/detail/AthenaDetailSheet.tsx` over the chat, using the same `RecipeDetailContent` and `MovementDetailContent` as the library pages, so the safety note (Movement's collapsed "Before you start") and the source popover are the same everywhere. The sheet traps focus, returns focus to the card that opened it, restores the chat scroll position and uses a transient history entry so the phone back gesture closes it. The shared UI patterns are in the [Front-end UI guide](frontend-ui.md).
+
+The older `AthenaRecommendationCard` (`components/AthenaRecommendationCard.tsx`, with an "Open in Movement" or "Open in Nutrition" button) is no longer rendered in the chat; only tests use it now. The deep-link behaviour it relied on still works: `?athena=<id>` on `/exercise` or `/nutrition` temporarily exposes the target even if an old manual filter would hide it, focuses/highlights it, and returns control to normal filtering as soon as the user changes a filter/search control.
 
 Conversation export resolves recommendation refs back through the canonical catalogue so exported text contains the same recommendation details shown in the UI.
 
@@ -322,23 +324,38 @@ Changing a filter or search control after arriving through ATHENA clears the dee
 
 ## Chat surface and exports
 
-The visual conversation layer is source-owned and adapted from official Vercel AI Elements components. See `docs/athena-ai-elements.md` for details.
+The visual conversation layer is source-owned and adapted from official Vercel AI Elements components. See [ATHENA + AI Elements](athena-ai-elements.md) for details, and the [Front-end UI guide](frontend-ui.md) for the wider UI rules.
 
 The current surface includes:
 
 - `Conversation` with a definite responsive, internally scrollable viewport;
 - live-edge following for streamed responses;
-- `Message` and `MessageContent`;
-- `PromptInput` multiline composer;
+- `Message` and `MessageContent` (the user's bubble is chartreuse fill with dark text);
+- `PromptInput` multiline composer (chartreuse send button with dark text);
 - `Suggestion` starter actions;
 - an overlaid jump-to-latest control outside the scrolling viewport;
 - voice dictation where supported;
-- recommendation cards attached to the assistant message that produced them.
+- compact recommendation cards attached to the assistant message that produced them, opening a detail sheet.
 
-Per-message download controls are intentionally omitted. The two current export surfaces have different purposes:
+### Header and menu
 
-- **Download chat transcript (.txt)** is an unobtrusive line immediately below the complete composer. `utils/chatExport.ts` exports the current conversation plus canonical recommendation metadata.
-- **Caregiver PDF** is a header-level action. `utils/caregiverPdf.ts` generates a structured caregiver summary from the current fatigue score and browser-local Energy Bank history; it is not an ATHENA transcript.
+`components/athena/AthenaHeader.tsx` is a three-part header: the logo menu on the left, "Athena" in the middle and an Energy Bank check-in popover on the right. The logo menu is the same Base UI menu used on every other page (`components/LogoMenu.tsx`), with extra groups for the chat:
+
+| Group | Items |
+|---|---|
+| Browse (shared) | Athena, Browse Food, Browse Movement, Energy Bank, Australian Resources |
+| Conversation & Data | Download chat transcript (.txt), Carer summary PDF, Start a new conversation |
+| Project (shared) | About Fit for Cancer, Data & Roadmap, Support Fit for Cancer |
+| Privacy | Clear Saved Browser Data (opens the alert dialog described above) |
+
+A once-per-tab hint under the logo ("Tap the logo anytime...") fades after ten seconds or when dismissed.
+
+### Exports
+
+Per-message download controls are intentionally omitted. Both exports live in the logo menu under **Conversation & Data**, and they have different purposes:
+
+- **Download chat transcript (.txt)** exports the current conversation plus canonical recommendation metadata through `utils/chatExport.ts`. It is disabled until there is something to export.
+- **Carer summary PDF** generates a structured caregiver summary from the current fatigue score and browser-local Energy Bank history through `utils/caregiverPdf.ts`. It is not an ATHENA transcript.
 
 Both files are generated in the browser. The caregiver PDF includes defensive page-flow handling for long check-in notes and ASCII-safe transliteration because jsPDF's built-in Helvetica font is not fully Unicode-capable.
 
@@ -346,9 +363,22 @@ The textarea remains editable while ATHENA is responding so the user can draft t
 
 ## Public information architecture
 
-Since Stage 4, Athena is the home screen at `/`. The secondary pages share the tabbed layout with five destinations: ATHENA (`/`), Movement, Nutrition, Energy Bank and Resources. With the `legacy` home entry the old six destinations return (Home at `/`, ATHENA at `/assistant`). `/baseline` stays outside both, behind its own sign-in.
+Athena is the home screen at `/`. Every other page shares one `Layout` in `App.tsx`: a light `AppHeader` (logo menu, the section name and a "Back to Athena" button) and a slim footer with Resources, About, Data & Roadmap and Support links. There is no tab bar. The logo menu is the single way to move around.
 
-`/about` and `/support` are secondary public/support routes surfaced in the mobile hamburger and site footer. `/why-free` redirects to canonical `/about` for compatibility.
+| Route | Page |
+|---|---|
+| `/` | Athena (own layout, with `AthenaHeader`) |
+| `/assistant` | Redirects to `/`, keeping any query string and hash |
+| `/nutrition` | Food: recipe library |
+| `/exercise` | Movement: movement library |
+| `/energy-bank` | Energy Bank history and chart |
+| `/resources` | Australian Resources (privacy card at `/resources#privacy`) |
+| `/about`, `/data`, `/support` | Project pages |
+| `/why-free` | Redirects to `/about` |
+| `/baseline` | Admin console, behind its own sign-in, outside both layouts |
+| anything else | Redirects to `/` |
+
+With the `legacy` home entry (`VITE_HOME_ENTRY=legacy`) Home returns at `/` and Athena moves to `/assistant`.
 
 Support is external through Ko-fi; the app does not operate an in-app payment flow or live fundraising tracker.
 
@@ -371,13 +401,14 @@ Changes to ATHENA should preserve regressions around:
 - structured recommendation refs and stale-ref handling;
 - cards/deep links/filter hand-off;
 - normal Movement/Nutrition page-entry scroll vs explicit ATHENA targeting;
-- chat transcript export and absence of repeated per-message download actions;
+- chat transcript export (from the logo menu) and absence of repeated per-message download actions;
 - caregiver-PDF layout, pagination and text-sanitisation;
 - route-level transcript/draft continuity;
 - local and cross-tab privacy clears;
 - stale in-flight response invalidation;
 - storage hydration safety;
 - AI Elements keyboard, focus and scroll behaviour;
+- the logo menu, clear-data alert dialog and compact-card source rules (`tests/athena-ui-refresh.test.tsx`);
 - About/Support routing and canonical `/why-free` redirect behaviour when those public surfaces change.
 
 For behavioural changes run:

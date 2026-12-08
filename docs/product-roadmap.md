@@ -1,6 +1,6 @@
 # Fit For Cancer Product Roadmap
 
-_Last reconciled: 25 August 2026_
+_Last reconciled: 25 August 2026. UI refresh section added 8 December 2026._
 
 Fit For Cancer has moved beyond its original “exercise + nutrition + chatbot” shape. The current product direction makes **ATHENA the hero and main driver**: a treatment-day companion that can converse naturally, explain general treatment information, and connect people to real first-party Movement and Nutrition content without turning the language model into the source of truth for app recommendations.
 
@@ -19,7 +19,7 @@ The current architecture is now stable enough that the next phase is primarily *
 
 ### ATHENA conversational layer
 
-- Gemini 2.5 Flash treatment-day conversation through a server-side API route.
+- Gemini treatment-day conversation (model set in `api/_lib/athenaConfig.ts`) through a server-side API route.
 - concise, plain-language Australian tone calibrated for treatment fatigue/cognitive load.
 - general chat is a valid first-class mode; ATHENA does not force every conversation into an intervention.
 - graduated treatment-information framework: explain and compare generally, but do not make personal treatment decisions or dose/schedule changes.
@@ -76,13 +76,13 @@ The current architecture is now stable enough that the next phase is primarily *
 - composer remains editable while ATHENA responds so users can draft the next message.
 - live-edge behaviour that does not pull the user down if they scroll back.
 - jump-to-latest control stays overlaid outside the scrolling viewport.
-- mobile ATHENA header actions wrap safely rather than causing horizontal document overflow.
+- the Athena header is three parts (logo menu, title, Energy Bank) so it fits a phone-width row.
 
 ### Exports
 
-- plain-text ATHENA transcript download sits below the composer as a single low-noise action.
+- plain-text ATHENA transcript download sits in the logo menu under Conversation & Data, as a single low-noise action.
 - transcript export includes canonical Movement/Nutrition recommendation metadata.
-- caregiver PDF remains a separate header action with a different purpose from the raw transcript.
+- the Carer summary PDF is a separate logo-menu action with a different purpose from the raw transcript.
 - caregiver PDF layout rebuilt for readable typography, header/footer boundaries and multi-page flow.
 - long check-in notes split safely across pages with repeated table headings.
 - PDF text sanitisation preserves clinically meaningful symbols/relationships when transliterating for jsPDF's built-in Helvetica limitations.
@@ -94,13 +94,24 @@ The current architecture is now stable enough that the next phase is primarily *
 - ATHENA mobile header actions wrap without shifting the page horizontally.
 - Movement/Nutrition route entry and ATHENA-target scrolling have explicit regression coverage.
 
+### UI refresh (December 2026)
+
+Six phases, merged in PRs #110, #111, #113, #115, #116 and #118. Details are in the [Front-end UI guide](frontend-ui.md); the history is in the [UI refresh plan](ui-refresh-plan.md).
+
+- one Base UI component layer (shadcn, coss ui and ReUI sources), with shared tokens in `index.css`.
+- one light header and logo menu on every page, plus a slim footer. The old tab bar is gone.
+- Food and Movement cards show an image, a title and one meta line, and open a detail sheet. Filters are single menu buttons, not chips.
+- zones show as a coloured dot plus a word, with no emoji. Chartreuse is fill only.
+- Energy Bank has a chart and an empty state. Resources and About are calmer.
+- Athena's recommendation cards and header match the rest of the app, and clearing saved data asks for confirmation in its own dialog.
+
 ### Public information architecture
 
-- six primary app destinations remain Home, Movement, Nutrition, Energy Bank, ATHENA and Resources.
+- Athena is the home screen at `/`. Movement, Nutrition, Energy Bank and Resources are reached from the logo menu (the old six-tab bar was retired in the UI refresh).
 - refreshed `/about` page explains the lived-experience origin and current product.
 - dedicated `/support` page keeps optional contributions separate from core app use.
 - Ko-fi is the external support surface; no in-app payment flow or fake fundraising meter.
-- About and Support are secondary hamburger/footer destinations rather than new primary product tabs.
+- About, Data & Roadmap and Support sit in the logo menu and the slim footer rather than as primary destinations.
 - legacy `/why-free` redirects to canonical `/about`.
 - user-facing privacy disclosure now distinguishes browser-local data from paid Gemini API processing and provider logs.
 

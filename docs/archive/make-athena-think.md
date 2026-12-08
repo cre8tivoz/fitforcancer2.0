@@ -1,3 +1,5 @@
+> Archived 8 December 2026: historical planning record. Current guidance: the *Quantity and compound requests* section of [ATHENA architecture](../athena-architecture.md). This work has shipped.
+
 # Make ATHENA Think
 
 ## Objective

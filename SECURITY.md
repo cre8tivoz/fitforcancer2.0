@@ -20,7 +20,7 @@ The app currently stores supporting health context in browser storage:
 
 ATHENA's active transcript, draft and loading state are kept in React memory through `useAthenaSession`.
 
-They survive normal route navigation because the session is owned by `App.tsx`, above route-level page mounting. They are not intentionally restored after a full page reload and are not written to an app-owned chat database.
+They survive normal route navigation because the session is owned by `App.tsx`, above route-level page mounting. They are not written to an app-owned chat database. The only copy outside memory is a tab-scoped `sessionStorage` recovery snapshot, so an accidental reload or iOS tab eviction does not look like data loss. The browser discards it when the tab closes, and clearing saved data wipes it (see [ATHENA architecture](docs/athena-architecture.md)).
 
 ### Data sent to Gemini
 
@@ -81,7 +81,7 @@ Neither export is uploaded to a Fit For Cancer server as part of generation. Onc
 
 ## Clear/reset behaviour
 
-The Resources saved-data clear path removes browser-local patient context, Energy Bank history, fatigue/check-in keys, the local repeat-engagement analytics marker and resets ATHENA's in-memory session.
+The saved-data clear path (on the Resources page and in Athena's logo menu under Privacy, where it asks for confirmation in a separate dialog) removes browser-local patient context, Energy Bank history, fatigue/check-in keys, the local repeat-engagement analytics marker and resets ATHENA's in-memory session.
 
 ATHENA uses a request-generation token so an in-flight Gemini request that started before a reset may finish on the network but cannot repopulate the cleared conversation.
 

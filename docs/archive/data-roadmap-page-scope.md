@@ -1,3 +1,5 @@
+> Archived 8 December 2026: historical planning record. Current guidance: the shipped `/data` page (`components/DataRoadmapPage.tsx`) and the [product roadmap](../product-roadmap.md).
+
 # Data & Roadmap Page Scope
 
 ## Purpose

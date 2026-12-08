@@ -1,6 +1,8 @@
+> Archived 8 December 2026: historical planning record. Current guidance: [ATHENA architecture](../athena-architecture.md), [ATHENA operations](../athena-operations.md) and the [model evaluation](../evaluations/athena-model-quality-2026-11-04.md).
+
 # Athena Gemini 3.5 Flash-Lite migration
 
-Status: initial Flash-Lite migration completed on 3 November 2026. The broader 4 November evaluation selects full Gemini 3.6 Flash; see `evaluations/athena-model-quality-2026-11-04.md`. The sections below retain the initial migration record.
+Status: initial Flash-Lite migration completed on 3 November 2026. The broader 4 November evaluation selects full Gemini 3.6 Flash; see `../evaluations/athena-model-quality-2026-11-04.md`. The sections below retain the initial migration record.
 
 Google's 3 November 2026 account notice redirects `gemini-2.5-flash` to
 `gemini-3.5-flash-lite` on 1 December 2026. The public deprecation page now

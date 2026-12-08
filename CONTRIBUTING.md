@@ -14,11 +14,19 @@ Useful contributions include:
 
 - improving the visual hierarchy and consistency of Movement, Nutrition and ATHENA surfaces;
 - making cards easier to scan on mobile;
-- reducing unnecessary labels, chips and interaction clutter;
+- keeping the interface quiet: no new chips, labels or decoration;
 - improving spacing, typography and responsive behaviour;
 - strengthening keyboard, focus and screen-reader behaviour;
 - reducing cognitive load for tired users;
 - improving empty, loading, error and recovery states.
+
+Read the [Front-end UI guide](docs/frontend-ui.md) first. It covers the tokens, components and patterns, and how the UI is tested. The key rules:
+
+- **One menu, no chips.** Every page uses the logo menu. Filters are single menu buttons, not rows of pills.
+- **A card is an image, a title and one meta line.** Safety notes, sources and detail go in the detail sheet.
+- **No emoji or decorative icons.** A zone is a `ZoneDot` plus its word.
+- **Chartreuse (`#c8e44a`) is fill only.** Never text, never a focus ring. Links use `text-link` and focus uses `ring-ring`.
+- **Tap targets are at least 44px**, every control has an accessible name, and motion respects reduced-motion settings.
 
 Small, focused polish is welcome. For larger redesigns or changes to navigation/information architecture, open an issue first so the direction can be agreed before significant work is done.
 
@@ -41,10 +49,13 @@ The aim is not to make ATHENA more complicated. The aim is to make her more depe
 
 Before working on ATHENA, read:
 
+- [How it fits together](docs/how-it-fits-together.md) (diagrams)
 - [ATHENA architecture](docs/athena-architecture.md)
 - [ATHENA + AI Elements](docs/athena-ai-elements.md)
 - [Recommendation correctness](docs/athena-recommendation-correctness.md)
 - [Security notes](SECURITY.md)
+
+The [docs index](docs/README.md) lists every document.
 
 ### 3. Overall app reliability
 
@@ -136,15 +147,16 @@ Areas with existing regression coverage include:
 - recommendation cards and deep links;
 - ATHENA session continuity and privacy resets;
 - exports;
-- mobile layout and navigation;
-- accessibility-sensitive chat interactions.
+- mobile layout and navigation (the logo menu and slim footer);
+- UI source rules (no emoji, no chartreuse text or rings) and accessibility-sensitive interactions, in `tests/ui-foundation.test.tsx` and `tests/athena-ui-refresh.test.tsx`.
 
 ## Code standards
 
 - Use TypeScript.
 - Avoid `any` unless an untyped external boundary genuinely requires it and the value is validated immediately.
-- Reuse existing design tokens and component patterns.
-- Preserve touch targets, accessible names, focus visibility and keyboard behaviour.
+- Reuse existing design tokens and component patterns. Build on the Base UI components in `components/ui/` and do not add Radix. See the [Front-end UI guide](docs/frontend-ui.md).
+- Use the semantic tokens (`bg-primary`, `text-muted-foreground`, `text-link`, `ring-ring`) rather than raw colours.
+- Preserve touch targets (44px), accessible names, focus visibility and keyboard behaviour.
 - Prefer deterministic app logic over asking the model to own canonical state or content.
 - Keep secrets server-side.
 - Do not log or persist chat/health payloads without explicit review.

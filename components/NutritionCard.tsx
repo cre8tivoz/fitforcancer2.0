@@ -16,6 +16,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ recipe }) => {
   const prefersReducedMotion = usePrefersReducedMotion();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
+  const wasModalOpen = useRef(false);
 
   const openRecipe = () => {
     trackNutritionRecipeOpened(recipe.id);
@@ -39,9 +40,10 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ recipe }) => {
   useEffect(() => {
     if (isModalOpen) {
       modalRef.current?.focus();
-    } else {
+    } else if (wasModalOpen.current) {
       triggerRef.current?.focus();
     }
+    wasModalOpen.current = isModalOpen;
   }, [isModalOpen]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {

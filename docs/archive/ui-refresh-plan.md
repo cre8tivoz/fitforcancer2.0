@@ -1,6 +1,8 @@
 # UI refresh plan (done)
 
-_Drafted 8 December 2026. All six phases have merged. This page is the historical record. The living guide is [Front-end UI guide](frontend-ui.md)._
+> Archived 8 December 2026: historical record. Current guidance: [Front-end UI guide](../frontend-ui.md).
+
+_Drafted 8 December 2026. All six phases have merged. This page is the historical record. The living guide is [Front-end UI guide](../frontend-ui.md)._
 
 ## What happened
 
@@ -17,7 +19,7 @@ _Drafted 8 December 2026. All six phases have merged. This page is the historica
 
 Before the refresh, cards carried too much (badges, long blocks, big buttons), filters were rows of chips, about 100 emoji and decorative icons were in the UI, movement images were squeezed into thin slivers, Athena and the other pages looked like two different apps, and there was no shared component layer.
 
-The direction was calm, editorial and quiet. A card shows an image, a title and one meta line. Everything else is one tap away in a detail sheet. The September research is kept in [the archive](archive/card-ui-polish-mobbin-research.md).
+The direction was calm, editorial and quiet. A card shows an image, a title and one meta line. Everything else is one tap away in a detail sheet. The September research is kept in [the archive](card-ui-polish-mobbin-research.md).
 
 ## Agreed decisions (8 December 2026)
 

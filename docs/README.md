@@ -18,7 +18,6 @@ Every document in this repo, with one line on what it is. Living docs are kept u
 | Document | What it is |
 |---|---|
 | [Front-end UI guide](frontend-ui.md) | The living guide: design principles, tokens, components, page patterns, accessibility, how to add a UI piece, and how the UI is tested |
-| [UI refresh plan](ui-refresh-plan.md) | Historical record of the six-phase UI refresh (PRs #110 to #118) and the decisions behind it |
 
 ## ATHENA
 
@@ -35,7 +34,6 @@ Every document in this repo, with one line on what it is. Living docs are kept u
 | [ATHENA operations](athena-operations.md) | The `/baseline` operations console: metrics, synthetic checks, tuning |
 | [ATHENA review workflow](athena-review-workflow.md) | The local, opt-in review workflow using synthetic samples |
 | [Model quality evaluation (4 Nov 2026)](evaluations/athena-model-quality-2026-11-04.md) | Why the current Gemini model was chosen. Raw results sit beside it in `evaluations/` |
-| [Implementation plans](../plans/README.md) | Six numbered engineering plans from the June 2026 audit, all done |
 
 ## Archive
 
@@ -48,3 +46,5 @@ Historical planning records. Each has a note at the top pointing to the current 
 | [Data & Roadmap page scope](archive/data-roadmap-page-scope.md) | Scope for the `/data` page, which now exists |
 | [Gemini 3 migration](archive/athena-gemini3-migration.md) | November 2026 model migration record |
 | [Make ATHENA think](archive/make-athena-think.md) | Quantity and compound-request work, now in the architecture doc |
+| [UI refresh plan](archive/ui-refresh-plan.md) | Record of the six-phase UI refresh (PRs #110 to #118) and the decisions behind it |
+| [Implementation plans](archive/plans/README.md) | Six numbered engineering plans from the June 2026 audit, all done |

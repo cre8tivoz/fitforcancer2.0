@@ -96,7 +96,7 @@ The current architecture is now stable enough that the next phase is primarily *
 
 ### UI refresh (December 2026)
 
-Six phases, merged in PRs #110, #111, #113, #115, #116 and #118. Details are in the [Front-end UI guide](frontend-ui.md); the history is in the [UI refresh plan](ui-refresh-plan.md).
+Six phases, merged in PRs #110, #111, #113, #115, #116 and #118. Details are in the [Front-end UI guide](frontend-ui.md); the history is in the [UI refresh plan](archive/ui-refresh-plan.md).
 
 - one Base UI component layer (shadcn, coss ui and ReUI sources), with shared tokens in `index.css`.
 - one light header and logo menu on every page, plus a slim footer. The old tab bar is gone.

@@ -1,4 +1,4 @@
-> Archived 8 December 2026: historical planning record. Current guidance: [Front-end UI guide](../frontend-ui.md); the refresh itself is recorded in [UI refresh plan](../ui-refresh-plan.md).
+> Archived 8 December 2026: historical planning record. Current guidance: [Front-end UI guide](../frontend-ui.md); the refresh itself is recorded in [UI refresh plan](ui-refresh-plan.md).
 
 # Movement + Nutrition Card UI Research and Polish Scope
 

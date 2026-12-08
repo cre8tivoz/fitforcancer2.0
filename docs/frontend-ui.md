@@ -2,7 +2,7 @@
 
 This is the one place for how the Fit For Cancer screens are built and why. It is written for anyone who forks the repo or wants to help, including designers.
 
-It replaces the scattered UI notes from before the refresh. The history of the refresh is in [UI refresh plan](ui-refresh-plan.md). For diagrams of the app shell, routes and data, see [How it fits together](how-it-fits-together.md).
+It replaces the scattered UI notes from before the refresh. The history of the refresh is in [UI refresh plan](archive/ui-refresh-plan.md). For diagrams of the app shell, routes and data, see [How it fits together](how-it-fits-together.md).
 
 ## Contents
 

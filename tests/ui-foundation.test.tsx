@@ -3,7 +3,13 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { Button } from '@/components/ui/button';
+import { Item, ItemGroup } from '@/components/ui/item';
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { Toggle } from '@/components/ui/toggle';
+import { EmptyDescription } from '@/components/ui/empty';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ZoneDot, zoneFromLegacy } from '@/components/ui/zone-dot';
@@ -108,5 +114,73 @@ describe('ui foundation', () => {
     expect(zoneFromLegacy('🔴 Red')).toBe('red');
     expect(zoneFromLegacy('Green')).toBe('green');
     expect(zoneFromLegacy('Purple')).toBeNull();
+  });
+
+  it('keeps callback className on Button and Toggle', () => {
+    render(
+      <>
+        <Button className={() => 'cb-button'}>Go</Button>
+        <Toggle className={({ pressed }) => (pressed ? 'cb-on' : 'cb-off')}>Tog</Toggle>
+      </>,
+    );
+    const button = screen.getByRole('button', { name: 'Go' });
+    expect(button.className).toContain('cb-button');
+    expect(button.className).toContain('bg-primary');
+    expect(screen.getByRole('button', { name: 'Tog' }).className).toContain('cb-off');
+  });
+
+  it('keeps --ratio when the caller passes style', () => {
+    const { container } = render(<AspectRatio ratio={2} style={{ width: 320 }} />);
+    const el = container.firstElementChild as HTMLElement;
+    expect(el.style.getPropertyValue('--ratio')).toBe('2');
+    expect(el.style.width).toBe('320px');
+  });
+
+  it('uses the link token, not chartreuse, for description link hover', () => {
+    render(<EmptyDescription>x</EmptyDescription>);
+    expect(screen.getByText('x').className).toContain('[&>a:hover]:text-link');
+    expect(screen.getByText('x').className).not.toContain('text-primary');
+  });
+
+  it('gives items list-item semantics only inside an ItemGroup', () => {
+    render(
+      <>
+        <ItemGroup>
+          <Item>One</Item>
+          <Item role="presentation">Two</Item>
+        </ItemGroup>
+        <Item>Solo</Item>
+      </>,
+    );
+    expect(screen.getByText('One')).toHaveAttribute('role', 'listitem');
+    expect(screen.getByText('Two')).toHaveAttribute('role', 'presentation');
+    expect(screen.getByText('Solo')).not.toHaveAttribute('role');
+  });
+
+  it('sheet content is height-capped and scrollable', () => {
+    render(
+      <Sheet open>
+        <SheetContent side="bottom">
+          <SheetTitle>Details</SheetTitle>
+        </SheetContent>
+      </Sheet>,
+    );
+    const popup = document.querySelector('[data-slot="sheet-content"]') as HTMLElement;
+    expect(popup.className).toContain('max-h-dvh');
+    expect(popup.className).toContain('overflow-y-auto');
+  });
+
+  it('menu items show a ring when highlighted', () => {
+    render(
+      <Menu open>
+        <MenuTrigger>Open</MenuTrigger>
+        <MenuPopup>
+          <MenuItem>Item</MenuItem>
+        </MenuPopup>
+      </Menu>,
+    );
+    expect(screen.getByRole('menuitem', { name: 'Item' }).className).toContain(
+      'data-highlighted:ring-ring',
+    );
   });
 });

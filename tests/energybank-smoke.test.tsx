@@ -74,7 +74,7 @@ describe("EnergyBank.tsx — smoke", () => {
     expect(summaryId).toBeTruthy();
     const summary = container.querySelector(`[id="${summaryId}"]`) as HTMLElement;
     expect(summary).toHaveClass("sr-only");
-    expect(summary).toHaveTextContent("3 check-ins over the last 10 days, latest 8/10.");
+    expect(summary).toHaveTextContent("3 check-ins spanning 10 days, latest 8/10.");
   });
 
   it("lists history rows with a ZoneDot word, muted dates and no emoji or warning colours", () => {

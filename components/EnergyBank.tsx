@@ -126,7 +126,7 @@ const EnergyBank: React.FC<EnergyBankProps> = ({ refreshKey = 0, currentFatigueS
     1,
     Math.ceil((new Date(latestEntry.date).getTime() - new Date(firstEntry.date).getTime()) / DAY_MS),
   );
-  const chartSummary = `${history.length} ${history.length === 1 ? 'check-in' : 'check-ins'} over the last ${spanDays} ${spanDays === 1 ? 'day' : 'days'}, latest ${latestEntry.score}/10.`;
+  const chartSummary = `${history.length} ${history.length === 1 ? 'check-in' : 'check-ins'} spanning ${spanDays} ${spanDays === 1 ? 'day' : 'days'}, latest ${latestEntry.score}/10.`;
 
   return (
     <div className="space-y-8 animate-fade-in">

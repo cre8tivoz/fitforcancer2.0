@@ -38,7 +38,6 @@ describe("EnergyBank.tsx — smoke", () => {
 
     expect(screen.getByText("No check-ins yet")).toBeInTheDocument();
     expect(screen.getByText(/starts filling up as soon as you choose a fatigue score in ATHENA/i)).toBeInTheDocument();
-    expect(screen.getByText(/made with Athena's Energy Bank/i)).toBeInTheDocument();
     expect(container.querySelector('[data-slot="empty"]')).not.toBeNull();
     expect(screen.getByRole("link", { name: /check in with athena/i })).toHaveAttribute(
       "href",

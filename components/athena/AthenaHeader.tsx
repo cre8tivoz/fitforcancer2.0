@@ -1,31 +1,23 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  BookOpen,
-  ChefHat,
   ChevronDown,
   Download,
   FileText,
-  Footprints,
-  Heart,
-  Info,
   MessageSquarePlus,
   Trash2,
 } from 'lucide-react';
 import BrandLockup from '../BrandLockup';
+import { LOGO_MENU_ITEM_CLASS, LogoMenuBrowseGroup, LogoMenuProjectGroup } from '../LogoMenu';
 import FatigueScoreButtons from './FatigueScoreButtons';
+import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from '@/components/ui/menu';
+import { ZoneDot, zoneFromLegacy } from '@/components/ui/zone-dot';
 import type { CancerTypeOption } from '../../types';
 import { CANCER_TYPE_LABELS, CANCER_TYPE_OPTIONS } from '../../utils/cancerType';
 import type { FatigueZone } from '../../utils/fatigueScore';
 
 /** How long the bright logo-menu hint stays before fading on its own. */
 const LOGO_HINT_DURATION_MS = 10_000;
-
-const BAND_DOT_CLASS: Record<string, string> = {
-  '🟢 Green': 'bg-emerald-500',
-  '🟡 Yellow': 'bg-amber-500',
-  '🔴 Red': 'bg-rose-500',
-};
 
 export interface AthenaHeaderProps {
   score: number | null;
@@ -82,9 +74,6 @@ export const useLogoMenuHint = (storageKey: string) => {
   return { showHint, dismissHint };
 };
 
-const MENU_ITEM_CLASS =
-  'flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]';
-
 /**
  * The three-element Athena header: Fit for Cancer logomark menu · Athena ·
  * Energy Bank popover. Used by the Athena home screen (/ and /assistant).
@@ -113,33 +102,23 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
   showHint,
   onDismissHint: dismissHint,
 }) => {
-  const moreMenuRef = useRef<HTMLDivElement>(null);
   const bankRef = useRef<HTMLDivElement>(null);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const [confirmingClearData, setConfirmingClearData] = useState(false);
 
+  // The logo menu is a Base UI Menu (outside click, Escape and focus return are built in).
+  // The Energy Bank check-in is a plain disclosure, so it keeps its own dismissal handling.
   useEffect(() => {
-    if (!isMoreMenuOpen && !isScorePickerOpen) return;
+    if (!isScorePickerOpen) return;
 
     const handlePointerDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (isScorePickerOpen && !bankRef.current?.contains(target)) onScorePickerOpenChange(false);
-      if (isMoreMenuOpen && moreMenuRef.current && !moreMenuRef.current.contains(target)) {
-        setIsMoreMenuOpen(false);
-        setConfirmingClearData(false);
-      }
+      if (!bankRef.current?.contains(event.target as Node)) onScorePickerOpenChange(false);
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      if (isScorePickerOpen) {
-        bankRef.current?.querySelector('button')?.focus();
-        onScorePickerOpenChange(false);
-      }
-      if (isMoreMenuOpen) {
-        setIsMoreMenuOpen(false);
-        setConfirmingClearData(false);
-      }
+      bankRef.current?.querySelector('button')?.focus();
+      onScorePickerOpenChange(false);
     };
 
     document.addEventListener('mousedown', handlePointerDown);
@@ -148,36 +127,113 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
       document.removeEventListener('mousedown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isMoreMenuOpen, isScorePickerOpen, onScorePickerOpenChange]);
+  }, [isScorePickerOpen, onScorePickerOpenChange]);
 
   const closeMenu = () => {
     setIsMoreMenuOpen(false);
     setConfirmingClearData(false);
   };
 
-  const scoreDotClass = zone ? BAND_DOT_CLASS[zone] ?? 'bg-slate-400' : 'bg-slate-400';
+  const handleMenuOpenChange = (open: boolean) => {
+    setIsMoreMenuOpen(open);
+    setConfirmingClearData(false);
+    if (open) {
+      dismissHint();
+      onHeaderInteraction?.();
+      onScorePickerOpenChange(false);
+    }
+  };
+
+  const scoreZone = zone ? zoneFromLegacy(zone) : null;
 
   return (
     <header className="sticky top-0 z-30 shrink-0 border-b border-slate-200/80 bg-[color:var(--color-brand-cream)]/95 px-4 py-2.5 backdrop-blur-xs">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
-        <div className="relative" ref={moreMenuRef}>
-          <button
-            type="button"
-            onClick={() => {
-              dismissHint();
-              onHeaderInteraction?.();
-              onScorePickerOpenChange(false);
-              setIsMoreMenuOpen((open) => !open);
-              setConfirmingClearData(false);
-            }}
-            aria-label="Open Fit for Cancer menu"
-            aria-haspopup="menu"
-            aria-expanded={isMoreMenuOpen}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-200/60 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2"
-          >
-            <BrandLockup compact markOnly variant="light" className="size-8" />
-            <ChevronDown size={14} aria-hidden="true" />
-          </button>
+        <div className="relative">
+          <Menu open={isMoreMenuOpen} onOpenChange={handleMenuOpenChange}>
+            <MenuTrigger
+              aria-label="Open Fit for Cancer menu"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-200/60 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <BrandLockup compact markOnly variant="light" className="size-8" />
+              <ChevronDown size={14} aria-hidden="true" />
+            </MenuTrigger>
+            <MenuPopup
+              align="start"
+              sideOffset={6}
+              aria-label="Conversation options"
+              className="w-72 max-w-[calc(100vw-2rem)] rounded-2xl bg-white"
+            >
+              <LogoMenuBrowseGroup />
+              <MenuSeparator />
+              <MenuGroup>
+                <MenuGroupLabel>Conversation &amp; Data</MenuGroupLabel>
+                <MenuItem
+                  disabled={!canDownloadTranscript}
+                  onClick={onDownloadTranscript}
+                  className={LOGO_MENU_ITEM_CLASS}
+                >
+                  <Download className="size-4 text-muted-foreground" aria-hidden />
+                  <span>Download chat transcript (.txt)</span>
+                </MenuItem>
+                <MenuItem disabled={generatingPdf} onClick={onCarerPdf} className={LOGO_MENU_ITEM_CLASS}>
+                  <FileText className="size-4 text-muted-foreground" aria-hidden />
+                  <span>{generatingPdf ? 'Generating PDF…' : 'Carer summary PDF'}</span>
+                </MenuItem>
+                {onStartNewConversation && (
+                  <MenuItem
+                    disabled={!canStartNewConversation}
+                    onClick={onStartNewConversation}
+                    className={LOGO_MENU_ITEM_CLASS}
+                  >
+                    <MessageSquarePlus className="size-4 text-muted-foreground" aria-hidden />
+                    <span>Start a new conversation</span>
+                  </MenuItem>
+                )}
+              </MenuGroup>
+              <MenuSeparator />
+              <LogoMenuProjectGroup />
+              <MenuSeparator />
+              <MenuGroup>
+                <MenuGroupLabel>Privacy</MenuGroupLabel>
+                {!confirmingClearData ? (
+                  <MenuItem
+                    closeOnClick={false}
+                    onClick={() => setConfirmingClearData(true)}
+                    className={`${LOGO_MENU_ITEM_CLASS} text-rose-700 data-highlighted:text-rose-700`}
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                    <span>Clear Saved Browser Data</span>
+                  </MenuItem>
+                ) : (
+                  <div className="rounded-xl bg-rose-50/70 p-3">
+                    <p className="text-xs leading-relaxed text-slate-700">{clearDataDescription}</p>
+                    <div className="mt-2.5 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closeMenu();
+                          onScorePickerOpenChange(false);
+                          onClearSavedData();
+                        }}
+                        className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-rose-700 px-3 text-xs font-semibold text-white hover:bg-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      >
+                        Clear data
+                      </button>
+                      <button
+                        type="button"
+                        autoFocus
+                        onClick={() => setConfirmingClearData(false)}
+                        className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </MenuGroup>
+            </MenuPopup>
+          </Menu>
 
           {showHint && (
             <div
@@ -187,16 +243,14 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
             >
               <span
                 aria-hidden="true"
-                className="absolute -top-[13px] left-[13px] block text-base leading-none text-brand-lime drop-shadow-[0_-1px_0_rgba(26,40,33,0.15)]"
-              >
-                ▲
-              </span>
-              <div className="flex items-center gap-1 rounded-xl bg-brand-lime pl-3 text-xs font-semibold leading-snug text-brand-ink shadow-lg ring-1 ring-brand-ink/15">
+                className="absolute -top-1 left-[19px] block size-3 rotate-45 rounded-[2px] bg-brand-lime"
+              />
+              <div className="relative flex items-center gap-1 rounded-xl bg-brand-lime pl-3 text-xs font-semibold leading-snug text-brand-ink shadow-lg ring-1 ring-brand-ink/15">
                 <span className="py-2">Tap the logo anytime for Resources, Food, Movement &amp; exports.</span>
                 <button
                   type="button"
                   aria-label="Dismiss menu hint"
-                  className="min-h-11 min-w-11 shrink-0 rounded-xl text-base font-bold text-brand-ink hover:bg-brand-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink"
+                  className="min-h-11 min-w-11 shrink-0 rounded-xl text-base font-bold text-brand-ink hover:bg-brand-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={dismissHint}
                 >
                   ×
@@ -204,135 +258,10 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
               </div>
             </div>
           )}
-          {isMoreMenuOpen && (
-            <div
-              role="menu"
-              aria-label="Conversation options"
-              className="absolute left-0 top-full z-40 mt-1.5 max-h-[75dvh] w-72 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
-            >
-              <p className="px-3 py-1 text-xs text-slate-500">Browse &amp; Support</p>
-              {([
-                ['/resources', 'Australian Resources', BookOpen],
-                ['/nutrition', 'Browse Food', ChefHat],
-                ['/exercise', 'Browse Movement', Footprints],
-              ] as const).map(([to, label, Icon]) => (
-                <Link key={to} to={to} role="menuitem" onClick={closeMenu} className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm hover:bg-slate-100">
-                  <Icon size={16} aria-hidden="true" />{label}
-                </Link>
-              ))}
-              <p className="px-3 py-1 text-xs text-slate-500">Conversation &amp; Data</p>
-              <button
-                type="button"
-                role="menuitem"
-                disabled={!canDownloadTranscript}
-                onClick={() => {
-                  onDownloadTranscript();
-                  closeMenu();
-                }}
-                className={MENU_ITEM_CLASS}
-              >
-                <Download className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                <span>Download chat transcript (.txt)</span>
-              </button>
-
-              <button
-                type="button"
-                role="menuitem"
-                disabled={generatingPdf}
-                onClick={() => {
-                  onCarerPdf();
-                  closeMenu();
-                }}
-                className={MENU_ITEM_CLASS}
-              >
-                <FileText className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                <span>{generatingPdf ? 'Generating PDF…' : 'Carer summary PDF'}</span>
-              </button>
-
-              {onStartNewConversation && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={!canStartNewConversation}
-                  onClick={() => {
-                    onStartNewConversation();
-                    closeMenu();
-                  }}
-                  className={MENU_ITEM_CLASS}
-                >
-                  <MessageSquarePlus className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                  <span>Start a new conversation</span>
-                </button>
-              )}
-
-              <div className="my-1.5 border-t border-slate-100" aria-hidden="true" />
-
-              <p className="px-3 py-1 text-xs text-slate-500">Project</p>
-              <Link
-                to="/about"
-                role="menuitem"
-                onClick={closeMenu}
-                className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]"
-              >
-                <Info size={16} className="mr-2.5" />About Fit for Cancer
-              </Link>
-
-              <Link
-                to="/support"
-                role="menuitem"
-                onClick={closeMenu}
-                className="grid grid-cols-[16px_1fr] items-center gap-x-2.5 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]"
-              >
-                <Heart size={16} /><span className="block text-sm font-medium">Support Fit for Cancer</span>
-                <span className="col-start-2 block text-xs text-slate-500">
-                  Helps keep the app free · not treatment support
-                </span>
-              </Link>
-
-              <div className="my-1.5 border-t border-slate-100" aria-hidden="true" />
-
-              <p className="px-3 py-1 text-xs text-slate-500">Privacy</p>
-              {!confirmingClearData ? (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => setConfirmingClearData(true)}
-                  className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium text-rose-700 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  <span>Clear Saved Browser Data</span>
-                </button>
-              ) : (
-                <div className="rounded-xl bg-rose-50/70 p-3">
-                  <p className="text-xs leading-relaxed text-slate-700">{clearDataDescription}</p>
-                  <div className="mt-2.5 flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        closeMenu();
-                        onScorePickerOpenChange(false);
-                        onClearSavedData();
-                      }}
-                      className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-rose-700 px-3 text-xs font-semibold text-white hover:bg-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
-                    >
-                      Clear data
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmingClearData(false)}
-                      className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
         </div>
         <h1 className="text-lg font-bold text-slate-900">Athena</h1>
         <div ref={bankRef} className="relative justify-self-end">
-          <button className="flex min-h-11 items-center gap-1 rounded-xl px-1 text-xs font-semibold" aria-expanded={isScorePickerOpen}
+          <button className="flex min-h-11 items-center gap-1.5 rounded-xl px-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-expanded={isScorePickerOpen}
             aria-label={score === null ? 'Energy Bank' : `Energy Bank, ${isStale ? 'previously' : 'currently'} ${score} out of 10`}
             onClick={() => {
               dismissHint();
@@ -341,7 +270,16 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
               onScorePickerOpenChange(!isScorePickerOpen);
             }}>
             Energy Bank
-            {score !== null && <><span className={`size-2 rounded-full ${isStale ? 'bg-slate-400' : scoreDotClass}`} />{isStale ? 'Old' : score}</>}
+            {score !== null && (
+              <>
+                {isStale || !scoreZone ? (
+                  <span aria-hidden="true" className="size-2.5 rounded-full bg-slate-400" />
+                ) : (
+                  <ZoneDot zone={scoreZone} showLabel={false} className="gap-0" />
+                )}
+                <span>{isStale ? 'Old' : score}</span>
+              </>
+            )}
           </button>
           {isScorePickerOpen && (
             <div role="region" aria-label="Energy Bank check-in" className="absolute right-0 top-full z-40 w-72 max-h-[75dvh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl">
@@ -357,7 +295,7 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
                         onScorePickerOpenChange(false);
                         bankRef.current?.querySelector('button')?.focus();
                       }}
-                      className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]"
+                      className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       Done
                     </button>
@@ -367,7 +305,7 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
                     aria-label="Cancer type"
                     value={cancerType ?? ''}
                     onChange={(event) => onSelectCancerType((event.target.value as CancerTypeOption | '') || undefined)}
-                    className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-base sm:text-xs font-medium text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]"
+                    className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-base sm:text-xs font-medium text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <option value="">Select a cancer type</option>
                     {CANCER_TYPE_OPTIONS.map((option) => (
@@ -389,7 +327,7 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
                       onScorePickerOpenChange(false);
                       bankRef.current?.querySelector('button')?.focus();
                     }}
-                    className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]"
+                    className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     Done
                   </button>
@@ -411,7 +349,7 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
                       onConfirmStaleScore();
                       onScorePickerOpenChange(false);
                     }}
-                    className="inline-flex min-h-11 items-center rounded-xl bg-[color:var(--color-brand-ink)] px-3.5 text-xs font-semibold text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]"
+                    className="inline-flex min-h-11 items-center rounded-xl bg-[color:var(--color-brand-ink)] px-3.5 text-xs font-semibold text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     Confirm {score}/10
                   </button>
@@ -421,7 +359,7 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
                       onSkipCheckIn();
                       onScorePickerOpenChange(false);
                     }}
-                    className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]"
+                    className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     Skip for now
                   </button>

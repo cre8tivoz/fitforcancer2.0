@@ -53,7 +53,8 @@ describe('ATHENA recommendation cards', () => {
     );
 
     expect(screen.getByText('Brisk Walking')).toBeInTheDocument();
-    expect(screen.getByText(/15–30 mins · Aerobic fitness/i)).toBeInTheDocument();
+    expect(screen.getByText(/15–30 mins/i)).toBeInTheDocument();
+    expect(screen.getByText(/Aerobic fitness/i)).toBeInTheDocument();
     expect(screen.getByText(/Safety:/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /open in movement/i }));
@@ -71,7 +72,8 @@ describe('ATHENA recommendation cards', () => {
     );
 
     expect(screen.getByText('Hydrating Watermelon & Mint Cooler')).toBeInTheDocument();
-    expect(screen.getByText(/3 mins prep · Hydrating/i)).toBeInTheDocument();
+    expect(screen.getByText(/3 mins prep/i)).toBeInTheDocument();
+    expect(screen.getByText('Hydrating')).toBeInTheDocument();
     expect(screen.getByText(/Safety:/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /open in nutrition/i }));

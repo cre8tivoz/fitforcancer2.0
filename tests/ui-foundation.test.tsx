@@ -157,6 +157,17 @@ describe('ui foundation', () => {
     expect(screen.getByText('Solo')).not.toHaveAttribute('role');
   });
 
+  it('keeps link semantics for a grouped Item rendered as a link', () => {
+    render(
+      <ItemGroup>
+        <Item render={<a href="/recipe" />}>Recipe</Item>
+      </ItemGroup>,
+    );
+    const link = screen.getByRole('link', { name: 'Recipe' });
+    expect(link).not.toHaveAttribute('role');
+    expect(link.parentElement).toHaveAttribute('role', 'listitem');
+  });
+
   it('sheet content is height-capped and scrollable', () => {
     render(
       <Sheet open>

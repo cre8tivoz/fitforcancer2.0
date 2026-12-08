@@ -68,11 +68,14 @@ function Item({
   ...props
 }: useRender.ComponentProps<"div"> & VariantProps<typeof itemVariants>) {
   const inGroup = React.useContext(ItemGroupContext)
-  return useRender({
+  // A custom render target (e.g. a link or button) keeps its native role;
+  // the list-item role then goes on a plain wrapper around it instead.
+  const wrapForList = inGroup && render !== undefined && props.role === undefined
+  const element = useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
-        role: inGroup ? "listitem" : undefined,
+        role: inGroup && render === undefined ? "listitem" : undefined,
         className: cn(itemVariants({ variant, size, className })),
       },
       props
@@ -84,6 +87,13 @@ function Item({
       size,
     },
   })
+  return wrapForList ? (
+    <div role="listitem" data-slot="item-listitem">
+      {element}
+    </div>
+  ) : (
+    element
+  )
 }
 
 const itemMediaVariants = cva(

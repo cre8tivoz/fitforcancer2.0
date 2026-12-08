@@ -60,6 +60,20 @@ describe('ui foundation', () => {
     expect(screen.queryByText('Reference details')).not.toBeInTheDocument();
   });
 
+  it('layers popovers above full-screen dialogs (Athena sheet is z-[100])', async () => {
+    const user = userEvent.setup();
+    render(
+      <Popover>
+        <PopoverTrigger>Source</PopoverTrigger>
+        <PopoverContent>Reference details</PopoverContent>
+      </Popover>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Source' }));
+    await screen.findByText('Reference details');
+    const positioner = document.querySelector('[data-slot="popover-positioner"]') as HTMLElement;
+    expect(positioner.className).toContain('z-[110]');
+  });
+
   it('toggle group selects one value and moves focus with arrow keys', async () => {
     const user = userEvent.setup();
     render(
@@ -179,6 +193,7 @@ describe('ui foundation', () => {
     const popup = document.querySelector('[data-slot="sheet-content"]') as HTMLElement;
     expect(popup.className).toContain('max-h-dvh');
     expect(popup.className).toContain('overflow-y-auto');
+    expect(popup.className).toContain('motion-reduce:transition-opacity');
   });
 
   it('menu items show a ring when highlighted', () => {

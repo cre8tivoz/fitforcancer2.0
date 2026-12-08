@@ -459,9 +459,11 @@ export const useAthenaAssistant = ({
       if (!changed && !pendingRequest) return;
 
       // Offline: save the score but keep the held request (and its prompt)
-      // waiting. Tapping the score again once back online sends it.
+      // waiting. Tapping the score again once back online sends it. Each
+      // change is its own check-in, so a correction (5, then 6) is saved too;
+      // the held request's own key stays free for when it is finally sent.
       if (options.holdPendingRequest && pendingRequest) {
-        if (changed) recordCheckInOnce(pendingRequest.checkInKey ?? `pending:${pendingRequest.turnId}`, score);
+        if (changed) recordCheckInOnce(`tap:${nextId('checkin')}`, score);
         return;
       }
 

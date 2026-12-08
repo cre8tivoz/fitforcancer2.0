@@ -183,6 +183,32 @@ describe('Stage 4: offline score taps (#96)', () => {
     expect(body.history.at(-1).content).toBe('One gentle movement please');
     expect(JSON.parse(window.localStorage.getItem('energy_history') || '[]')).toHaveLength(1);
   });
+
+  it('lets a score be corrected while the request is held offline', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ text: 'Here is a gentle option.', recommendations: [] }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderAt('/');
+
+    await user.type(composer(), 'One gentle movement please{Enter}');
+    expect(await screen.findByText(/how is your fatigue today/i)).toBeInTheDocument();
+
+    setOnline(false);
+    await user.click(screen.getByRole('button', { name: 'Set fatigue score to 5' }));
+    await user.click(screen.getByRole('button', { name: 'Set fatigue score to 6' }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(JSON.parse(window.localStorage.getItem('energy_history') || '[]').at(-1)).toMatchObject({ score: 6 });
+
+    setOnline(true);
+    await user.click(screen.getByRole('button', { name: 'Set fatigue score to 6' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).context.fatigueScore).toBe(6);
+    expect(JSON.parse(window.localStorage.getItem('energy_history') || '[]').at(-1)).toMatchObject({ score: 6 });
+  });
 });
 
 describe('Stage 4: safe app updates', () => {

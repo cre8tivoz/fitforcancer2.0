@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  BarChart3,
+  Map as MapIcon,
   BookOpen,
   ChartColumnIncreasing,
   ChefHat,
@@ -39,7 +39,7 @@ const BROWSE_LINKS: MenuLink[] = [
 
 const PROJECT_LINKS: MenuLink[] = [
   { to: '/about', label: 'About Fit for Cancer', icon: Info },
-  { to: '/data', label: 'Data & Roadmap', icon: BarChart3 },
+  { to: '/data', label: 'Data & Roadmap', icon: MapIcon },
   {
     to: '/support',
     label: 'Support Fit for Cancer',
@@ -112,7 +112,7 @@ const AppHeader: React.FC = () => {
           </Menu>
         </div>
 
-        <p className="text-sm font-semibold text-slate-700">{section}</p>
+        <p className="text-sm font-medium text-muted-foreground">{section}</p>
 
         <div className="justify-self-end">
           <Button

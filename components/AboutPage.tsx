@@ -1,15 +1,11 @@
 import React from 'react';
-import { Heart, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const AboutPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-2xl space-y-8 px-4 py-10 sm:px-6 animate-fade-in">
       <header className="space-y-4">
-        <div className="flex items-center gap-3">
-          <Sparkles className="h-7 w-7 text-[color:var(--color-brand-green)]" />
-          <h1 className="text-3xl font-bold text-slate-900">About Fit For Cancer</h1>
-        </div>
+        <h1 className="text-3xl font-bold text-slate-900">About Fit For Cancer</h1>
         <p className="text-lg font-semibold leading-relaxed text-slate-700">
           Because I wish it existed when I needed it.
         </p>
@@ -47,7 +43,6 @@ const AboutPage: React.FC = () => {
 
       <section className="rounded-2xl border border-rose-100 bg-rose-50/60 p-6">
         <div className="flex items-start gap-3">
-          <Heart className="mt-0.5 h-5 w-5 shrink-0 text-rose-500" />
           <div className="space-y-2">
             <h2 className="font-bold text-slate-900">Help keep it free</h2>
             <p className="text-sm leading-6 text-slate-600">

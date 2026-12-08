@@ -73,7 +73,7 @@ describe('Stage 4: Athena is the home screen', () => {
     await user.click(screen.getByRole('button', { name: /open fit for cancer menu/i }));
     await user.click(screen.getByRole('menuitem', { name: /australian resources/i }));
     expect(screen.getByTestId('location')).toHaveTextContent('/resources');
-    await user.click(within(document.querySelector('nav')!).getByText('ATHENA'));
+    await user.click(screen.getByRole('link', { name: 'Back to Athena' }));
 
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
     expect(screen.getByText(JUST_A_CHAT_GREETING)).toBeInTheDocument();

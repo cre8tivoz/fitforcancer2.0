@@ -1,12 +1,10 @@
 import React from 'react';
-import { Heart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const SupportThisApp: React.FC = () => {
   return (
     <section className="rounded-2xl border border-rose-100 bg-rose-50/60 p-6 shadow-sm">
       <div className="flex items-start gap-3">
-        <Heart className="mt-0.5 h-5 w-5 shrink-0 text-rose-500" />
         <div className="space-y-2">
           <h2 className="text-lg font-bold tracking-tight text-slate-900">Support Fit For Cancer</h2>
           <p className="text-sm leading-6 text-slate-600">

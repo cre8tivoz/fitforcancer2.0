@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -28,9 +29,11 @@ describe('home entry switch set to legacy', () => {
   it('puts the previous home page back at / with Home and ATHENA tabs', async () => {
     renderAt('/');
     expect(await screen.findByRole('heading', { name: /check your fatigue/i })).toBeInTheDocument();
-    const nav = document.querySelector('nav')!;
-    expect(within(nav).getByText('Home').closest('a')).toHaveAttribute('href', '/');
-    expect(within(nav).getByText('ATHENA').closest('a')).toHaveAttribute('href', '/assistant');
+    await userEvent.setup().click(screen.getByRole('button', { name: /open fit for cancer menu/i }));
+    const menu = await screen.findByRole('menu');
+    expect(within(menu).getByRole('menuitem', { name: /^home$/i })).toHaveAttribute('href', '/');
+    expect(within(menu).getByRole('menuitem', { name: /^athena$/i })).toHaveAttribute('href', '/assistant');
+    expect(screen.getByRole('link', { name: 'Back to Athena' })).toHaveAttribute('href', '/assistant');
   });
 
   it('keeps Athena working at /assistant', () => {

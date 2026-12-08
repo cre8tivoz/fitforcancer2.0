@@ -9,6 +9,7 @@ import {
   Code2,
   FileText,
   FlaskConical,
+  Lightbulb,
   LockKeyhole,
   Map,
   MessageSquare,
@@ -16,9 +17,8 @@ import {
   RefreshCw,
   ShieldCheck,
   Smartphone,
-  Sparkles,
+  Wrench,
   UtensilsCrossed,
-  WandSparkles,
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import athenaFlowDiagram from '../media/data/athena-flow.svg';
@@ -101,7 +101,7 @@ const RoadmapList: React.FC<{ items: RoadmapItem[] }> = ({ items }) => (
     {items.map(({ title, text, icon: Icon }) => (
       <article key={title} className="rounded-xl border border-slate-100 bg-slate-50 p-4">
         <div className="flex items-start gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[color:var(--color-brand-green)] shadow-sm">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-muted-foreground shadow-sm">
             <Icon className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
@@ -118,7 +118,7 @@ const BUILT_ITEMS: RoadmapItem[] = [
   {
     title: 'ATHENA rebuilt from the ground up',
     text: 'ATHENA is now the main conversational tool, with better reliability and stronger links to Movement and Nutrition.',
-    icon: Sparkles,
+    icon: MessageSquare,
   },
   {
     title: 'A rebuilt prompting brain',
@@ -171,7 +171,7 @@ const NEXT_ITEMS: RoadmapItem[] = [
   {
     title: 'Better cards and easier screens',
     text: 'Keep refining the design and usability of Movement, Nutrition and other key parts of the app.',
-    icon: WandSparkles,
+    icon: Wrench,
   },
   {
     title: 'Better navigation',
@@ -204,7 +204,7 @@ const CRYSTAL_ITEMS: RoadmapItem[] = [
   {
     title: 'ATHENA as the centre of the app',
     text: 'Explore making ATHENA the main way people move through Fit For Cancer, with deeper Movement and Nutrition integration.',
-    icon: Sparkles,
+    icon: MessageSquare,
   },
   {
     title: 'Mobile app or installable web app',
@@ -224,7 +224,7 @@ const CRYSTAL_ITEMS: RoadmapItem[] = [
   {
     title: 'ATHENA Wrapped',
     text: 'Publish a lightweight annual snapshot of how the tool is used, what it costs to run and what the community is helping build.',
-    icon: WandSparkles,
+    icon: Lightbulb,
   },
   {
     title: 'Research collaboration',
@@ -339,7 +339,7 @@ const DataRoadmapPage: React.FC = () => {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <MetricPlaceholder label="ATHENA" detail="Visits, messages and repeat check-ins." icon={Sparkles} />
+          <MetricPlaceholder label="ATHENA" detail="Visits, messages and repeat check-ins." icon={MessageSquare} />
           <MetricPlaceholder label="Nutrition" detail="Recipe opens and the ideas people return to." icon={UtensilsCrossed} />
           <MetricPlaceholder label="Check-ins" detail="Aggregate use of the ATHENA-powered check-in." icon={RefreshCw} />
           <MetricPlaceholder label="Cancer categories" detail="Optional categories people explicitly select." icon={BarChart3} />
@@ -464,7 +464,6 @@ const DataRoadmapPage: React.FC = () => {
                 A lightweight look at how Fit For Cancer was actually used — the recipes people opened, the conversations started, the things people came back for and what it cost to keep ATHENA running.
               </p>
             </div>
-            <Sparkles className="h-8 w-8 shrink-0 text-brand-lime" aria-hidden="true" />
           </div>
         </div>
       </section>

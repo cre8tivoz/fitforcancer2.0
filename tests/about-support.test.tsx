@@ -25,15 +25,19 @@ afterEach(() => {
 });
 
 describe('About and Support information architecture', () => {
-  it('exposes About and Support as secondary mobile navigation destinations', async () => {
+  it('exposes About, Data and Support in the logo menu and the slim footer', async () => {
     const user = userEvent.setup();
     renderRoute('/exercise');
 
-    await user.click(screen.getByRole('button', { name: /open navigation menu/i }));
-    const menu = document.querySelector('#mobile-navigation-menu') as HTMLElement;
+    await user.click(screen.getByRole('button', { name: /open fit for cancer menu/i }));
+    const menu = await screen.findByRole('menu');
 
-    expect(within(menu).getByRole('link', { name: /About/i })).toHaveAttribute('href', '/about');
-    expect(within(menu).getByRole('link', { name: /Support Fit For Cancer/i })).toHaveAttribute('href', '/support');
+    expect(within(menu).getByRole('menuitem', { name: /About Fit for Cancer/i })).toHaveAttribute('href', '/about');
+    expect(within(menu).getByRole('menuitem', { name: /Support Fit for Cancer/i })).toHaveAttribute('href', '/support');
+
+    const footer = document.querySelector('footer') as HTMLElement;
+    expect(within(footer).getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about');
+    expect(within(footer).getByRole('link', { name: 'Support' })).toHaveAttribute('href', '/support');
   });
 
   it('renders the refreshed About story and keeps support optional', async () => {

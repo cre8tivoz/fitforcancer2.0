@@ -14,8 +14,6 @@ const renderWithRouter = (initialRoute = "/") => {
   );
 };
 
-const nav = () => document.querySelector("nav")!;
-
 describe("App.tsx — smoke", () => {
   afterEach(() => {
     cleanup();
@@ -29,29 +27,25 @@ describe("App.tsx — smoke", () => {
     expect(screen.getByRole("heading", { name: /Hello — I’m Athena/ })).toBeInTheDocument();
   });
 
-  it("renders the desktop navigation links on secondary pages, with ATHENA pointing home", () => {
+  it("renders the light header on secondary pages, with a Back to Athena link home", () => {
     renderWithRouter("/exercise");
-    const n = nav() as HTMLElement;
-    expect(n).toBeTruthy();
-    expect(within(n).queryByText("Home")).not.toBeInTheDocument();
-    expect(within(n).getByText("Exercise")).toBeInTheDocument();
-    expect(within(n).getByText("Nutrition")).toBeInTheDocument();
-    expect(within(n).getByText("Energy Bank")).toBeInTheDocument();
-    expect(within(n).getByText("Resources")).toBeInTheDocument();
-    expect(within(n).getByText("ATHENA").closest("a")).toHaveAttribute("href", "/");
+    const header = document.querySelector("header") as HTMLElement;
+    expect(header).toBeTruthy();
+    expect(within(header).getByRole("button", { name: /open fit for cancer menu/i })).toBeInTheDocument();
+    expect(within(header).getByRole("link", { name: "Back to Athena" })).toHaveAttribute("href", "/");
+    expect(document.querySelector("nav.sticky")).toBeNull();
   });
 
-  it("opens the mobile navigation menu", async () => {
+  it("opens the logo menu on secondary pages", async () => {
     const user = userEvent.setup();
     renderWithRouter("/exercise");
 
-    await user.click(screen.getByRole("button", { name: /open navigation menu/i }));
-    const menu = document.querySelector("#mobile-navigation-menu") as HTMLElement;
-    expect(menu).toBeTruthy();
-    expect(within(menu).getByRole("link", { name: /movement/i })).toBeInTheDocument();
-    expect(within(menu).getByRole("link", { name: /nutrition/i })).toBeInTheDocument();
-    expect(within(menu).getByRole("link", { name: /energy bank/i })).toBeInTheDocument();
-    expect(within(menu).getByRole("link", { name: /athena/i })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /open fit for cancer menu/i }));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByRole("menuitem", { name: /browse movement/i })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: /browse food/i })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: /^energy bank$/i })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: /^athena$/i })).toBeInTheDocument();
   });
 
   it("renders the movement page without error", () => {
@@ -118,7 +112,7 @@ describe("App.tsx — smoke", () => {
 
     await user.click(screen.getByRole("button", { name: /open fit for cancer menu/i }));
     await user.click(screen.getByRole("menuitem", { name: /browse movement/i }));
-    await user.click(within(nav()).getByText("ATHENA"));
+    await user.click(screen.getByRole("link", { name: "Back to Athena" }));
     expect(screen.getByRole("button", { name: "Energy Bank, currently 8 out of 10" })).toBeInTheDocument();
   });
 

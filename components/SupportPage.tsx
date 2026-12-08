@@ -1,5 +1,5 @@
 import React from 'react';
-import { ExternalLink, Heart, ShieldCheck } from 'lucide-react';
+import { ExternalLink, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const KO_FI_URL = 'https://ko-fi.com/fitforcancer';
@@ -8,10 +8,7 @@ const SupportPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-2xl space-y-8 px-4 py-10 sm:px-6 animate-fade-in">
       <header className="space-y-4">
-        <div className="flex items-center gap-3">
-          <Heart className="h-7 w-7 text-rose-500" />
-          <h1 className="text-3xl font-bold text-slate-900">Support Fit For Cancer</h1>
-        </div>
+        <h1 className="text-3xl font-bold text-slate-900">Support Fit For Cancer</h1>
         <p className="text-lg font-semibold leading-relaxed text-slate-700">
           Fit For Cancer is free, and I want it to stay that way.
         </p>
@@ -45,7 +42,6 @@ const SupportPage: React.FC = () => {
               rel="noopener noreferrer"
               className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-rose-500 px-6 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2"
             >
-              <Heart className="h-5 w-5" />
               Support on Ko-fi
               <ExternalLink className="h-4 w-4" />
             </a>

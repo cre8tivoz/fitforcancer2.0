@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import {
   ExternalLink,
   BookOpen,
-  Heart,
+  LifeBuoy,
+  Footprints,
   Activity,
   Utensils,
   ChevronDown,
@@ -128,7 +129,7 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
     },
     {
       category: 'Mental Health & Emotional Support',
-      icon: <Heart className="h-5 w-5 text-rose-600" />,
+      icon: <LifeBuoy className="h-5 w-5 text-muted-foreground" />,
       items: [
         {
           title: 'Beyond Blue',
@@ -152,7 +153,7 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
     },
     {
       category: 'General Cancer Organisations',
-      icon: <Users className="h-5 w-5 text-brand-lime" />,
+      icon: <Users className="h-5 w-5 text-muted-foreground" />,
       items: [
         {
           title: 'Cancer Council Australia',
@@ -242,7 +243,7 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
     },
     {
       category: 'Movement, Rehabilitation & Safety',
-      icon: <Heart className="h-5 w-5 text-rose-600" />,
+      icon: <Footprints className="h-5 w-5 text-muted-foreground" />,
       sources: [
         {
           title: 'Australian Physiotherapy Association (APA)',
@@ -321,7 +322,7 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-5">
           <div className="flex items-center gap-3">
-            <Users className="h-6 w-6 text-brand-lime" />
+            <Users className="h-6 w-6 text-muted-foreground" />
             <h2 className="text-lg font-bold tracking-tight text-slate-900">Support Organisations & Community</h2>
           </div>
           <span className="rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-500">Australian resources</span>

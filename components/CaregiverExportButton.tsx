@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { generateCaregiverPdf } from '../utils/caregiverPdf';
 import { usePdfGenerating } from '../hooks/usePdfGenerating';
 
@@ -13,19 +13,16 @@ const CaregiverExportButton: React.FC<CaregiverExportButtonProps> = ({ currentFa
   });
 
   return (
-    <button
+    <Button
+      type="button"
+      variant="outline"
       onClick={handleGenerate}
       disabled={generating}
-      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-emerald-700 shadow-sm transition-colors hover:bg-emerald-50 hover:text-emerald-900 disabled:opacity-50"
+      className="min-h-11 px-4 sm:min-h-9"
       aria-label="Export caregiver summary PDF"
     >
-      {generating ? (
-        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-      ) : (
-        <FileText className="h-3.5 w-3.5" />
-      )}
-      <span>{generating ? 'Generating…' : 'Caregiver PDF'}</span>
-    </button>
+      {generating ? 'Generating…' : 'Caregiver PDF'}
+    </Button>
   );
 };
 

@@ -41,20 +41,18 @@ const AboutPage: React.FC = () => {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-rose-100 bg-rose-50/60 p-6">
-        <div className="flex items-start gap-3">
-          <div className="space-y-2">
-            <h2 className="font-bold text-slate-900">Help keep it free</h2>
-            <p className="text-sm leading-6 text-slate-600">
-              Contributions help cover hosting and AI usage as more people use the app. There is no pressure to contribute — Fit For Cancer is here to be used.
-            </p>
-            <Link
-              to="/support"
-              className="inline-flex min-h-11 items-center text-sm font-semibold text-rose-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2"
-            >
-              Support Fit For Cancer →
-            </Link>
-          </div>
+      <section className="rounded-xl border border-border bg-card p-6">
+        <div className="space-y-2">
+          <h2 className="font-bold text-foreground">Help keep it free</h2>
+          <p className="text-sm leading-6 text-muted-foreground">
+            Contributions help cover hosting and AI usage as more people use the app. There is no pressure to contribute — Fit For Cancer is here to be used.
+          </p>
+          <Link
+            to="/support"
+            className="inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-link underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            Support Fit For Cancer →
+          </Link>
         </div>
       </section>
 

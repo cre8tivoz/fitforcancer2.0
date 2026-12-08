@@ -1,17 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { Activity, CalendarDays, NotebookText } from 'lucide-react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CartesianGrid, Line, LineChart, ReferenceArea, XAxis, YAxis } from 'recharts';
 import { EnergyHistoryEntry } from '../types';
 import { getEnergyHistory } from '../utils/patientContextStorage';
+import { HOME_ENTRY, athenaPathFor } from '../utils/homeEntry';
 import CaregiverExportButton from './CaregiverExportButton';
+import { Button } from '@/components/ui/button';
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { Item, ItemContent, ItemDescription, ItemGroup } from '@/components/ui/item';
+import { ZoneDot } from '@/components/ui/zone-dot';
 
 interface EnergyBankProps {
   refreshKey?: number;
@@ -36,17 +34,18 @@ const getZoneLabel = (score: number): 'Green' | 'Yellow' | 'Red' => {
   return 'Green';
 };
 
-const getZoneToneClasses = (zone: 'Green' | 'Yellow' | 'Red') => {
-  if (zone === 'Red') {
-    return 'bg-rose-50 text-rose-700 border-rose-200';
-  }
+const ZONE_KEY = { Green: 'green', Yellow: 'yellow', Red: 'red' } as const;
 
-  if (zone === 'Yellow') {
-    return 'bg-amber-50 text-amber-800 border-amber-200';
-  }
+const ATHENA_PATH = athenaPathFor(HOME_ENTRY);
 
-  return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-};
+const chartConfig = {
+  score: {
+    label: 'Fatigue',
+    color: 'var(--color-brand-ink)',
+  },
+} satisfies ChartConfig;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const EnergyBank: React.FC<EnergyBankProps> = ({ refreshKey = 0, currentFatigueScore }) => {
   const [history, setHistory] = useState<EnergyHistoryEntry[]>([]);
@@ -88,172 +87,147 @@ const EnergyBank: React.FC<EnergyBankProps> = ({ refreshKey = 0, currentFatigueS
     return `Last ${recentEntries.length} check-ins: mostly ${dominantZone} zone.`;
   }, [recentEntries]);
 
+  const chartSummaryId = useId();
+
+  const pageIntro = (
+    <div className="space-y-2">
+      <h1 className="text-3xl font-bold text-foreground">Energy Bank</h1>
+      <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+        {history.length === 0
+          ? 'Track how your fatigue changes over time and keep a personal log you can share with your care team.'
+          : 'Energy Bank keeps your latest 30 fatigue check-ins on this device. Adding another check-in after that removes the oldest entry; clearing your saved browser data removes the history.'}
+      </p>
+    </div>
+  );
+
   if (history.length === 0) {
     return (
-      <div className="space-y-6 animate-fade-in">
-        <header className="rounded-3xl border border-[color:var(--color-brand-green)]/10 bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex items-start gap-3">
-            <div className="rounded-2xl bg-[color:var(--color-brand-lime)]/25 p-3 text-[color:var(--color-brand-ink)]">
-              <Activity className="h-6 w-6" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900">Energy Bank</h1>
-              <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-600">
-                Track how your fatigue changes over time and keep a personal log you can share with your care team.
-              </p>
-            </div>
-          </div>
-        </header>
+      <div className="space-y-8 animate-fade-in">
+        {pageIntro}
 
-        <section className="rounded-3xl border border-dashed border-slate-300 bg-white/80 p-8 text-center shadow-sm">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-            <NotebookText className="h-6 w-6" />
-          </div>
-          <h2 className="mt-4 text-lg font-bold text-slate-900">No check-ins saved yet</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-7 text-slate-600">
-            Your Energy Bank starts filling up as soon as you choose a fatigue score in ATHENA.
-          </p>
-        </section>
+        <Empty className="border border-border py-12">
+          <EmptyHeader>
+            <EmptyTitle className="text-base">No check-ins yet</EmptyTitle>
+            <EmptyDescription>
+              Check-ins are made with Athena&apos;s Energy Bank. Your Energy Bank starts filling up as soon as you choose a fatigue score in ATHENA.
+            </EmptyDescription>
+          </EmptyHeader>
+          <Button render={<Link to={ATHENA_PATH} />} className="min-h-11 px-4 sm:min-h-9">
+            Check in with Athena
+          </Button>
+        </Empty>
       </div>
     );
   }
 
   const latestEntry = history[history.length - 1];
+  const firstEntry = history[0];
+  const spanDays = Math.max(
+    1,
+    Math.ceil((new Date(latestEntry.date).getTime() - new Date(firstEntry.date).getTime()) / DAY_MS),
+  );
+  const chartSummary = `${history.length} ${history.length === 1 ? 'check-in' : 'check-ins'} over the last ${spanDays} ${spanDays === 1 ? 'day' : 'days'}, latest ${latestEntry.score}/10.`;
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <header className="rounded-3xl border border-[color:var(--color-brand-green)]/10 bg-white p-6 shadow-sm sm:p-8">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="rounded-2xl bg-[color:var(--color-brand-lime)]/25 p-3 text-[color:var(--color-brand-ink)]">
-              <Activity className="h-6 w-6" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900">Energy Bank</h1>
-              <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-600">
-                Energy Bank keeps your latest 30 fatigue check-ins on this device. Adding another check-in after that removes the oldest entry; clearing your saved browser data removes the history.
-              </p>
-            </div>
-          </div>
+    <div className="space-y-8 animate-fade-in">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        {pageIntro}
+        <CaregiverExportButton currentFatigueScore={currentFatigueScore ?? null} />
+      </div>
 
-          <div className="flex flex-wrap gap-3">
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Latest Score</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">{latestEntry.score}/10</p>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Entries Saved</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">{history.length}</p>
-            </div>
-            <CaregiverExportButton currentFatigueScore={currentFatigueScore ?? null} />
-          </div>
+      <dl className="grid grid-cols-2 gap-3 sm:max-w-sm">
+        <div className="rounded-xl border border-border bg-card p-4">
+          <dt className="text-xs text-muted-foreground">Latest score</dt>
+          <dd className="mt-1 text-2xl font-semibold text-foreground">{latestEntry.score}/10</dd>
         </div>
-      </header>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <dt className="text-xs text-muted-foreground">Entries saved</dt>
+          <dd className="mt-1 text-2xl font-semibold text-foreground">{history.length}</dd>
+        </div>
+      </dl>
 
-      <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">30-Day Fatigue Trend</h2>
-            <p className="text-sm leading-6 text-slate-500">Scores run from 0 = no fatigue to 10 = worst fatigue, matching your traffic-light zones.</p>
-          </div>
+      <section className="space-y-3 rounded-xl border border-border bg-card p-4 sm:p-6">
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">30-Day Fatigue Trend</h2>
+          <p className="text-sm leading-6 text-muted-foreground">Scores run from 0 = no fatigue to 10 = worst fatigue, matching your traffic-light zones.</p>
         </div>
 
-        <div className="mb-4 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
-          <p className="text-sm font-semibold text-slate-900">{summaryText}</p>
-        </div>
+        <p className="text-sm text-muted-foreground">{summaryText}</p>
 
-        <div className="h-72 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart
-              data={chartData}
-              margin={{ top: 12, right: 8, left: -18, bottom: 8 }}
-            >
-              <defs>
-                <linearGradient id="energyBankLine" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--color-brand-lime)" stopOpacity={1} />
-                  <stop offset="100%" stopColor="var(--color-brand-green)" stopOpacity={0.7} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid stroke="rgba(82, 121, 111, 0.12)" strokeDasharray="3 3" vertical={false} />
-              <XAxis
-                dataKey="shortDate"
-                tickLine={false}
-                axisLine={false}
-                minTickGap={18}
-                tick={{ fill: '#64748b', fontSize: 12 }}
-              />
-              <YAxis
-                domain={[0, 10]}
-                allowDecimals={false}
-                tickCount={6}
-                tickLine={false}
-                axisLine={false}
-                tick={{ fill: '#64748b', fontSize: 12 }}
-              />
-              <Tooltip
-                contentStyle={{
-                  borderRadius: '16px',
-                  border: '1px solid rgba(148, 163, 184, 0.25)',
-                  boxShadow: '0 16px 40px -24px rgba(15, 23, 42, 0.45)',
-                }}
-                labelFormatter={(_, payload) => {
-                  const entry = payload?.[0]?.payload as EnergyHistoryEntry | undefined;
-                  return entry ? formatLongDate(entry.date) : '';
-                }}
-                formatter={(value, _name, item) => {
-                  const entry = item.payload as EnergyHistoryEntry;
-                  return [
-                    <div className="space-y-1" key={entry.id}>
-                      <p className="text-xs font-bold text-slate-900">Score: {value}/10</p>
-                      <p className="max-w-52 text-xs leading-5 text-slate-500">
-                        {entry.note || 'No note saved for this check-in.'}
-                      </p>
-                    </div>,
-                    'Fatigue',
-                  ];
-                }}
-              />
-              <Line
-                type="monotone"
-                dataKey="score"
-                stroke="url(#energyBankLine)"
-                strokeWidth={4}
-                dot={{ r: 5, strokeWidth: 3, fill: '#FAF7F2', stroke: 'var(--color-brand-green)' }}
-                activeDot={{ r: 8, strokeWidth: 3, fill: 'var(--color-brand-lime)', stroke: 'var(--color-brand-ink)' }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+        <ChartContainer
+          config={chartConfig}
+          role="img"
+          aria-label="Fatigue check-in trend, scores from 0 to 10 over time"
+          aria-describedby={chartSummaryId}
+          className="aspect-auto h-64 w-full"
+        >
+          <LineChart data={chartData} margin={{ top: 12, right: 8, left: -18, bottom: 8 }}>
+            <ReferenceArea y1={0} y2={3.5} fill="#3f8f5a" fillOpacity={0.08} stroke="none" ifOverflow="hidden" />
+            <ReferenceArea y1={3.5} y2={6.5} fill="#b38600" fillOpacity={0.08} stroke="none" ifOverflow="hidden" />
+            <ReferenceArea y1={6.5} y2={10} fill="#c2412d" fillOpacity={0.08} stroke="none" ifOverflow="hidden" />
+            <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" vertical={false} />
+            <XAxis dataKey="shortDate" tickLine={false} axisLine={false} minTickGap={18} tickMargin={8} />
+            <YAxis domain={[0, 10]} allowDecimals={false} tickCount={6} tickLine={false} axisLine={false} />
+            <ChartTooltip
+              cursor={{ stroke: 'var(--color-border)' }}
+              content={
+                <ChartTooltipContent
+                  hideIndicator
+                  labelFormatter={(_, payload) => {
+                    const entry = payload?.[0]?.payload as EnergyHistoryEntry | undefined;
+                    return entry ? formatLongDate(entry.date) : '';
+                  }}
+                  formatter={(value, _name, item) => {
+                    const entry = item.payload as EnergyHistoryEntry;
+                    return (
+                      <div className="space-y-1">
+                        <p className="text-xs font-medium text-foreground">Fatigue score: {value}/10</p>
+                        <p className="max-w-52 text-xs leading-5 text-muted-foreground">
+                          {entry.note || 'No note saved for this check-in.'}
+                        </p>
+                      </div>
+                    );
+                  }}
+                />
+              }
+            />
+            <Line
+              type="monotone"
+              dataKey="score"
+              name="Fatigue"
+              stroke="var(--color-score)"
+              strokeWidth={2}
+              dot={{ r: 3, strokeWidth: 2, fill: 'var(--color-brand-cream)', stroke: 'var(--color-score)' }}
+              activeDot={{ r: 5, strokeWidth: 2, fill: 'var(--color-score)', stroke: 'var(--color-brand-cream)' }}
+              isAnimationActive={false}
+            />
+          </LineChart>
+        </ChartContainer>
+        <p id={chartSummaryId} className="sr-only">
+          {chartSummary}
+        </p>
       </section>
 
-      <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-        <div className="mb-4 flex items-center gap-2">
-          <CalendarDays className="h-5 w-5 text-[color:var(--color-brand-green)]" />
-          <h2 className="text-lg font-bold text-slate-900">History Log</h2>
-        </div>
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold text-foreground">History Log</h2>
 
-        <div className="max-h-[26rem] overflow-y-auto space-y-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-3 sm:p-4">
+        <ItemGroup className="max-h-[26rem] gap-0 overflow-y-auto rounded-xl border border-border bg-card p-1 sm:p-2">
           {[...history].reverse().map((entry) => {
             const zone = getZoneLabel(entry.score);
             return (
-              <article
-                key={entry.id}
-                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-              >
-                <p className="text-xs font-medium leading-5 text-slate-500">{formatLongDate(entry.date)}</p>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className={`inline-flex h-fit w-fit rounded-full border px-2.5 py-1 text-xs font-bold ${getZoneToneClasses(zone)}`}>
-                    {entry.score}/10
-                  </span>
-                  <span className="text-xs font-medium text-slate-500">{zone} zone</span>
-                </div>
-                <p className="mt-3 text-sm leading-6 text-slate-700">
-                  {entry.note || 'No note saved.'}
-                </p>
-              </article>
+              <Item key={entry.id} size="sm" className="items-start rounded-none border-x-0 border-t-0 border-b-border/60 last:border-b-0">
+                <ItemContent>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <ZoneDot zone={ZONE_KEY[zone]} className="font-medium" />
+                    <span className="text-sm font-medium text-foreground">{entry.score}/10</span>
+                    <span className="text-xs text-muted-foreground">{formatLongDate(entry.date)}</span>
+                  </div>
+                  <ItemDescription className="line-clamp-none">{entry.note || 'No note saved.'}</ItemDescription>
+                </ItemContent>
+              </Item>
             );
           })}
-        </div>
+        </ItemGroup>
       </section>
     </div>
   );

@@ -85,4 +85,21 @@ describe('About and Support information architecture', () => {
       'https://ai.google.dev/gemini-api/docs/logs-policy',
     );
   });
+
+  it('keeps About and Support free of rose and pink accents', async () => {
+    const about = renderRoute('/about');
+    await screen.findByRole('heading', { name: 'About Fit For Cancer' });
+    expect(about.container.innerHTML).not.toMatch(/(bg|text|border|ring)-(rose|pink)-/);
+    expect(screen.getByRole('heading', { name: /Help keep it free/i })).toBeInTheDocument();
+    cleanup();
+
+    const support = renderRoute('/support');
+    await screen.findByRole('heading', { name: 'Support Fit For Cancer' });
+    expect(support.container.innerHTML).not.toMatch(/(bg|text|border|ring)-(rose|pink)-/);
+    cleanup();
+
+    const resources = renderRoute('/resources');
+    await screen.findByRole('heading', { name: /Support Fit For Cancer/i });
+    expect(resources.container.innerHTML).not.toMatch(/(bg|text|border|ring)-(rose|pink)-/);
+  });
 });

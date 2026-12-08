@@ -1,44 +1,46 @@
 import React, { useEffect, useState } from 'react';
-import {
-  ExternalLink,
-  BookOpen,
-  LifeBuoy,
-  Footprints,
-  Activity,
-  Utensils,
-  ChevronDown,
-  ChevronUp,
-  User,
-  Stethoscope,
-  Users,
-  Globe,
-  MessageSquare,
-} from 'lucide-react';
-import SupportThisApp from './SupportThisApp';
+import { ChevronDown } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
+import SupportThisApp from './SupportThisApp';
+import { Button } from '@/components/ui/button';
+import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item';
+import { ZoneDot } from '@/components/ui/zone-dot';
+import { cn } from '@/lib/utils';
 
-const INTERACTIVE_FOCUS_CLASS =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--color-brand-cream)]';
+const NEW_TAB_TEXT = <span className="sr-only"> (opens in new tab)</span>;
 
-const ShieldAlert: React.FC<{ className?: string }> = ({ className }) => (
-  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="2"
-      d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-    />
-  </svg>
+const EXTERNAL_LINK_CLASS =
+  'rounded-sm font-medium text-link underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+
+/** Quiet list of external resources: the title is the link, everything else is muted text. */
+const ResourceList: React.FC<{
+  items: { title: string; description: string; url: string; meta?: string }[];
+}> = ({ items }) => (
+  <ItemGroup className="gap-1">
+    {items.map((item) => (
+      <Item key={item.title} size="sm" className="items-start px-0">
+        <ItemContent>
+          <ItemTitle className="line-clamp-none w-auto">
+            <a href={item.url} target="_blank" rel="noopener noreferrer" className={EXTERNAL_LINK_CLASS}>
+              {item.title}
+              {NEW_TAB_TEXT}
+            </a>
+          </ItemTitle>
+          <ItemDescription className="line-clamp-none">{item.description}</ItemDescription>
+          {item.meta ? <p className="text-xs text-muted-foreground">{item.meta}</p> : null}
+        </ItemContent>
+      </Item>
+    ))}
+  </ItemGroup>
 );
 
 const CollapsibleCard: React.FC<{
   title: string;
-  icon: React.ReactNode;
   children: React.ReactNode;
   defaultOpen?: boolean;
   id?: string;
   forceOpen?: boolean;
-}> = ({ title, icon, children, defaultOpen = false, id, forceOpen = false }) => {
+}> = ({ title, children, defaultOpen = false, id, forceOpen = false }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen || forceOpen);
   const contentId = React.useId();
 
@@ -52,22 +54,22 @@ const CollapsibleCard: React.FC<{
   }, [forceOpen, id]);
 
   return (
-    <div id={id} className="scroll-mt-28 mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div id={id} className="scroll-mt-28 overflow-hidden rounded-xl border border-border bg-card">
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-controls={contentId}
-        className={`flex w-full items-center justify-between bg-slate-50 px-6 py-5 text-left transition-colors hover:bg-slate-100 ${INTERACTIVE_FOCUS_CLASS}`}
+        className="flex min-h-12 w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        <div className="flex items-center gap-3">
-          {icon}
-          <h2 className="text-lg font-bold tracking-tight text-slate-900">{title}</h2>
-        </div>
-        {isOpen ? <ChevronUp className="h-5 w-5 text-slate-400" /> : <ChevronDown className="h-5 w-5 text-slate-400" />}
+        <h2 className="text-base font-semibold tracking-tight text-foreground">{title}</h2>
+        <ChevronDown
+          aria-hidden="true"
+          className={cn('size-4 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-180')}
+        />
       </button>
       {isOpen && (
-        <div id={contentId} className="animate-slide-down border-t border-slate-100 p-8">
+        <div id={contentId} className="border-t border-border p-5 sm:p-6">
           {children}
         </div>
       )}
@@ -93,7 +95,6 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
   const supportResources = [
     {
       category: 'Exercise Physiologists & Physical Support',
-      icon: <Activity className="h-5 w-5 text-blue-600" />,
       items: [
         {
           title: 'ESSA - Find an Accredited Exercise Physiologist',
@@ -111,7 +112,6 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
     },
     {
       category: 'Dietitians & Nutritional Support',
-      icon: <Utensils className="h-5 w-5 text-orange-600" />,
       items: [
         {
           title: 'Dietitians Australia - Find a Dietitian',
@@ -129,7 +129,6 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
     },
     {
       category: 'Mental Health & Emotional Support',
-      icon: <LifeBuoy className="h-5 w-5 text-muted-foreground" />,
       items: [
         {
           title: 'Beyond Blue',
@@ -153,7 +152,6 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
     },
     {
       category: 'General Cancer Organisations',
-      icon: <Users className="h-5 w-5 text-muted-foreground" />,
       items: [
         {
           title: 'Cancer Council Australia',
@@ -186,7 +184,6 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
   const citations = [
     {
       category: 'Exercise & Physical Activity Guidance',
-      icon: <Activity className="h-5 w-5 text-blue-600" />,
       sources: [
         {
           title: 'COSA Position Statement on Exercise in Cancer Care',
@@ -217,7 +214,6 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
     },
     {
       category: 'Nutrition & Dietetics Guidance',
-      icon: <Utensils className="h-5 w-5 text-orange-600" />,
       sources: [
         {
           title: 'Cancer Council Victoria - Nutrition for People Living with Cancer',
@@ -243,7 +239,6 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
     },
     {
       category: 'Movement, Rehabilitation & Safety',
-      icon: <Footprints className="h-5 w-5 text-muted-foreground" />,
       sources: [
         {
           title: 'Australian Physiotherapy Association (APA)',
@@ -259,7 +254,6 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
     },
     {
       category: 'Recent Research (2026)',
-      icon: <BookOpen className="h-5 w-5 text-indigo-600" />,
       sources: [
         {
           title: 'Dai et al. (2026) - Exercise Dose and Cancer-Related Fatigue',
@@ -275,160 +269,113 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
       title: 'Managing Cancer-Related Fatigue',
       description: 'Cancer Council Australia guidance on cancer-related fatigue, practical management, pacing, activity, and when to speak with your treatment team.',
       url: 'https://www.cancer.org.au/cancer-information/screening-tests-and-treatments/cancer-side-effects/fatigue',
-      cta: 'Read guide',
     },
     {
       title: 'Exercise Safety for Myeloma',
       description: 'Myeloma-specific considerations for bone health, supervision, and safe movement.',
       url: 'https://myeloma.org.au/resources/exercise-and-myeloma/',
-      cta: 'Read article',
     },
     {
       title: 'Nutrition During Treatment',
       description: 'Practical information for appetite changes, nausea, taste changes, and maintaining nutrition during treatment.',
       url: 'https://www.cancervic.org.au/get-support/nutrition-and-cancer',
-      cta: 'View resources',
     },
     {
       title: 'Mental Health & Cancer',
       description: 'Information about the emotional impact of cancer and where to find psychological support in Australia.',
       url: 'https://www.beyondblue.org.au/the-facts/cancer-and-mental-health',
-      cta: 'Access support',
     },
   ];
 
   return (
-    <div className="animate-fade-in space-y-8 pb-12">
-      <div className="rounded-r-xl border-l-4 border-amber-400 bg-amber-50 p-4">
-        <div className="flex items-start gap-3">
-          <ShieldAlert className="mt-0.5 h-5 w-5 text-amber-600" />
-          <p className="text-xs leading-relaxed text-amber-800">
-            <strong>Using Fit for Cancer:</strong> This app provides evidence-informed self-management support. Your fatigue check-in helps organise content by your current energy; it is not a diagnosis, clinical triage tool, or treatment prescription. If you develop new or worsening symptoms, or are unsure what is safe for you, contact your treating team.
-          </p>
-        </div>
-      </div>
-
-      <header className="rounded-2xl bg-slate-900 p-8 text-white shadow-lg">
-        <div className="mb-4 flex items-center gap-3">
-          <BookOpen className="h-8 w-8 text-brand-lime" />
-          <h1 className="text-3xl font-bold">Evidence & Resources</h1>
-        </div>
-        <p className="max-w-2xl opacity-80">
+    <div className="animate-fade-in space-y-10 pb-12">
+      <header className="space-y-3">
+        <h1 className="text-3xl font-bold text-foreground">Evidence &amp; Resources</h1>
+        <p className="max-w-2xl text-muted-foreground">
           These are the Australian guidance, support services, and research sources used to inform Fit for Cancer&apos;s movement, nutrition, fatigue-support, and assistant content. We link to the source material so you can see where the information comes from and explore it in more detail.
         </p>
-        <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-300">Evidence reviewed: August 2026</p>
+        <p className="text-xs text-muted-foreground">Evidence reviewed: August 2026</p>
       </header>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-5">
-          <div className="flex items-center gap-3">
-            <Users className="h-6 w-6 text-muted-foreground" />
-            <h2 className="text-lg font-bold tracking-tight text-slate-900">Support Organisations & Community</h2>
+      <section aria-labelledby="support-orgs-heading" className="space-y-6">
+        <div className="space-y-1">
+          <h2 id="support-orgs-heading" className="text-lg font-semibold tracking-tight text-foreground">
+            Support Organisations &amp; Community
+          </h2>
+          <p className="text-sm text-muted-foreground">Australian resources</p>
+        </div>
+
+        {supportResources.map((section) => (
+          <div key={section.category} className="space-y-2">
+            <h3 className="text-sm font-medium text-muted-foreground">{section.category}</h3>
+            <ResourceList items={section.items.map((item) => ({ ...item, meta: item.tags.join(' · ') }))} />
           </div>
-          <span className="rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-500">Australian resources</span>
-        </div>
+        ))}
 
-        <div className="divide-y divide-slate-100">
-          {supportResources.map((section) => (
-            <div key={section.category} className="p-6">
-              <div className="mb-4 flex items-center gap-2">
-                {section.icon}
-                <h3 className="text-sm font-semibold text-slate-900">{section.category}</h3>
-              </div>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {section.items.map((item) => (
-                  <a
-                    key={item.title}
-                    href={item.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Visit ${item.title} resource (opens in new tab)`}
-                    className={`group flex h-full flex-col rounded-xl border border-slate-100 bg-slate-50 p-4 transition-shadow transition-transform transition-colors hover:border-brand-lime/30 hover:bg-white ${INTERACTIVE_FOCUS_CLASS}`}
-                  >
-                    <div className="mb-2 flex items-start justify-between gap-4">
-                      <h4 className="text-sm font-bold text-slate-900 transition-colors group-hover:text-brand-lime">{item.title}</h4>
-                      <span className="rounded-lg bg-white p-1.5 text-slate-400 transition-colors group-hover:bg-brand-lime/10 group-hover:text-brand-lime">
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </span>
-                    </div>
-                    <p className="mb-3 flex-grow text-xs leading-relaxed text-slate-600">{item.description}</p>
-                    <div className="flex flex-wrap gap-2">
-                      {item.tags.map((tag) => (
-                        <span key={tag} className="rounded border border-slate-100 bg-white px-2 py-1 text-xs font-medium text-slate-500">
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </a>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="border-t border-slate-100 bg-slate-50 p-4 text-center">
-          <p className="flex items-center justify-center gap-2 text-xs font-medium text-slate-500">
-            <MessageSquare className="h-3.5 w-3.5" />
-            Need Cancer Council support? Call{' '}
-            <a href="tel:131120" className="font-bold text-slate-900 hover:underline" aria-label="Call Cancer Council on 1 3 1 1 2 0">
-              13 11 20
-            </a>
-          </p>
-        </div>
+        <p className="text-sm text-muted-foreground">
+          Need Cancer Council support? Call{' '}
+          <a
+            href="tel:131120"
+            className="font-medium text-link underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label="Call Cancer Council on 1 3 1 1 2 0"
+          >
+            13 11 20
+          </a>
+        </p>
       </section>
 
+      <div className="space-y-4">
       <div className="space-y-6">
         <CollapsibleCard
           title='Patient-Facing Summary: "Moving with Your Energy"'
-          icon={<User className="h-6 w-6 text-emerald-600" />}
         >
           <div className="prose prose-slate max-w-none">
-            <p className="mb-6 text-slate-600">
+            <p className="mb-6 text-muted-foreground">
               Cancer treatment can make energy unpredictable. The traffic-light system is a simple way to organise movement and food ideas around how you feel today, without pretending a single score can explain everything happening in your body.
             </p>
 
-            <h3 className="mb-3 text-lg font-bold text-slate-900">Why the Traffic Light System?</h3>
-            <p className="mb-4 text-slate-600">
+            <h3 className="mb-3 text-lg font-bold text-foreground">Why the Traffic Light System?</h3>
+            <p className="mb-4 text-muted-foreground">
               You rate your fatigue from 0-10. Fit for Cancer uses that self-reported check-in to prioritise content with a matching effort level. You can update the score or view another zone whenever you want.
             </p>
 
             <ul className="mb-8 space-y-4">
               <li className="flex gap-3">
-                <span className="text-xl">🟢</span>
+                <ZoneDot zone="green" label="" showLabel={false} className="mt-1.5" />
                 <div>
-                  <strong className="text-slate-900">Green (Score 0-3):</strong>
-                  <p className="text-slate-600">Lower fatigue today. The app surfaces more active movement and standard-prep food ideas.</p>
+                  <strong className="text-foreground">Green (Score 0-3):</strong>
+                  <p className="text-muted-foreground">Lower fatigue today. The app surfaces more active movement and standard-prep food ideas.</p>
                 </div>
               </li>
               <li className="flex gap-3">
-                <span className="text-xl">🟡</span>
+                <ZoneDot zone="yellow" label="" showLabel={false} className="mt-1.5" />
                 <div>
-                  <strong className="text-slate-900">Yellow (Score 4-6):</strong>
-                  <p className="text-slate-600">Moderate fatigue. The emphasis shifts toward shorter movement, easier preparation, and conserving some energy for the rest of your day.</p>
+                  <strong className="text-foreground">Yellow (Score 4-6):</strong>
+                  <p className="text-muted-foreground">Moderate fatigue. The emphasis shifts toward shorter movement, easier preparation, and conserving some energy for the rest of your day.</p>
                 </div>
               </li>
               <li className="flex gap-3">
-                <span className="text-xl">🔴</span>
+                <ZoneDot zone="red" label="" showLabel={false} className="mt-1.5" />
                 <div>
-                  <strong className="text-slate-900">Red (Score 7-10):</strong>
-                  <p className="text-slate-600">Higher fatigue. The app prioritises restorative or very low-effort movement and food options that require little preparation.</p>
+                  <strong className="text-foreground">Red (Score 7-10):</strong>
+                  <p className="text-muted-foreground">Higher fatigue. The app prioritises restorative or very low-effort movement and food options that require little preparation.</p>
                 </div>
               </li>
             </ul>
 
-            <h3 className="mb-3 text-lg font-bold text-slate-900">What the system does:</h3>
+            <h3 className="mb-3 text-lg font-bold text-foreground">What the system does:</h3>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-              <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-                <h4 className="mb-2 font-bold text-slate-900">Lower-effort first</h4>
-                <p className="text-sm text-slate-600">When fatigue is high, lower-effort options are surfaced first rather than asking you to push through.</p>
+              <div className="rounded-xl border bg-muted/60 border-transparent p-4">
+                <h4 className="mb-2 font-bold text-foreground">Lower-effort first</h4>
+                <p className="text-sm text-muted-foreground">When fatigue is high, lower-effort options are surfaced first rather than asking you to push through.</p>
               </div>
-              <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-                <h4 className="mb-2 font-bold text-slate-900">Treatment-aware nutrition</h4>
-                <p className="text-sm text-slate-600">Recipe cards include practical side-effect notes and direct links to the guidance that informed them.</p>
+              <div className="rounded-xl border bg-muted/60 border-transparent p-4">
+                <h4 className="mb-2 font-bold text-foreground">Treatment-aware nutrition</h4>
+                <p className="text-sm text-muted-foreground">Recipe cards include practical side-effect notes and direct links to the guidance that informed them.</p>
               </div>
-              <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-                <h4 className="mb-2 font-bold text-slate-900">You stay in control</h4>
-                <p className="text-sm text-slate-600">The score is a filter, not a verdict. You can change it, browse other zones, or choose an option that better matches how you feel.</p>
+              <div className="rounded-xl border bg-muted/60 border-transparent p-4">
+                <h4 className="mb-2 font-bold text-foreground">You stay in control</h4>
+                <p className="text-sm text-muted-foreground">The score is a filter, not a verdict. You can change it, browse other zones, or choose an option that better matches how you feel.</p>
               </div>
             </div>
           </div>
@@ -436,45 +383,44 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
 
         <CollapsibleCard
           title="How Fit for Cancer Uses Evidence"
-          icon={<Stethoscope className="h-6 w-6 text-blue-600" />}
         >
           <div className="prose prose-slate max-w-none">
-            <p className="mb-6 italic text-slate-600">A technical overview for clinicians, allied health professionals, and anyone who wants to understand how the app translates evidence into content.</p>
+            <p className="mb-6 italic text-muted-foreground">A technical overview for clinicians, allied health professionals, and anyone who wants to understand how the app translates evidence into content.</p>
 
-            <h3 className="mb-3 text-lg font-bold text-slate-900">Evidence translation, not clinical triage</h3>
-            <p className="mb-6 text-slate-600">
+            <h3 className="mb-3 text-lg font-bold text-foreground">Evidence translation, not clinical triage</h3>
+            <p className="mb-6 text-muted-foreground">
               Fit for Cancer uses a simple 0-10 self-reported fatigue check-in to organise content into three effort bands. It does not use that score to diagnose a condition, determine clinical severity, or make treatment decisions.
             </p>
 
             <div className="space-y-6">
               <section>
-                <h4 className="mb-2 flex items-center gap-2 font-bold text-slate-900">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-xs text-blue-700">1</span>
+                <h4 className="mb-2 flex items-center gap-2 font-bold text-foreground">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-xs text-muted-foreground">1</span>
                   Movement content
                 </h4>
-                <ul className="list-disc space-y-2 pl-10 text-slate-600">
+                <ul className="list-disc space-y-2 pl-10 text-muted-foreground">
                   <li>Movement ideas are grouped by relative effort, with lower-effort seated, supine, breathing, and mobility options prioritised on higher-fatigue days.</li>
                   <li>Published Australian exercise-oncology guidance informs the overall direction, while individual movement claims and safety notes are reviewed separately against their sources.</li>
                 </ul>
               </section>
 
               <section>
-                <h4 className="mb-2 flex items-center gap-2 font-bold text-slate-900">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-xs text-blue-700">2</span>
+                <h4 className="mb-2 flex items-center gap-2 font-bold text-foreground">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-xs text-muted-foreground">2</span>
                   Nutrition content
                 </h4>
-                <ul className="list-disc space-y-2 pl-10 text-slate-600">
+                <ul className="list-disc space-y-2 pl-10 text-muted-foreground">
                   <li>Food ideas are organised around preparation effort, protein and energy density, hydration, and common treatment-related eating difficulties.</li>
                   <li>Recipe cards include source links and treatment-side-effect notes where a food may not suit everyone, rather than presenting any recipe as a treatment.</li>
                 </ul>
               </section>
 
               <section>
-                <h4 className="mb-2 flex items-center gap-2 font-bold text-slate-900">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-xs text-blue-700">3</span>
+                <h4 className="mb-2 flex items-center gap-2 font-bold text-foreground">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-xs text-muted-foreground">3</span>
                   Safety boundaries
                 </h4>
-                <ul className="list-disc space-y-2 pl-10 text-slate-600">
+                <ul className="list-disc space-y-2 pl-10 text-muted-foreground">
                   <li>The app highlights situations where symptoms, bone-health concerns, treatment effects, or uncertainty should prompt input from the treating team or an appropriate allied health professional.</li>
                   <li>Evidence links are shown openly so users and clinicians can check the source material rather than relying on an unexplained recommendation.</li>
                 </ul>
@@ -485,140 +431,97 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
 
         <CollapsibleCard
           title="Helpful Articles & Guides"
-          icon={<BookOpen className="h-6 w-6 text-indigo-600" />}
         >
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            {articles.map((article) => (
-              <a
-                key={article.title}
-                href={article.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${article.cta}: ${article.title} (opens in new tab)`}
-                className={`block rounded-xl border border-slate-100 bg-slate-50 p-6 transition-colors hover:border-brand-lime/30 hover:bg-white ${INTERACTIVE_FOCUS_CLASS}`}
-              >
-                <h4 className="mb-2 font-bold text-slate-900">{article.title}</h4>
-                <p className="mb-4 text-sm text-slate-600">{article.description}</p>
-                <span className="flex items-center gap-1 text-sm font-semibold text-brand-lime">
-                  {article.cta}
-                  <ExternalLink className="h-3 w-3" />
-                </span>
-              </a>
-            ))}
-          </div>
+          <ResourceList items={articles} />
         </CollapsibleCard>
 
         <CollapsibleCard
           id="privacy"
           title="Privacy & Sensitive Data Handling"
-          icon={<Globe className="h-6 w-6 text-[color:var(--color-brand-blue)]" />}
           forceOpen={location.hash === '#privacy'}
         >
-          <div className="space-y-6 text-sm leading-7 text-slate-600">
+          <div className="space-y-6 text-sm leading-7 text-muted-foreground">
             <section className="space-y-2">
-              <p><strong className="text-slate-900">1. No account required; core check-in data stays in your browser</strong></p>
+              <p><strong className="text-foreground">1. No account required; core check-in data stays in your browser</strong></p>
               <p>Fit for Cancer does not require a user account. Your fatigue score and zone, cancer-type context, daily check-in flag, and Energy Bank history are stored in browser storage on this device rather than in a Fit for Cancer user database. Cancer-type context expires after 14 days. Energy Bank history keeps up to 30 check-ins until you clear it. Closing the browser does not necessarily remove this saved browser data.</p>
             </section>
 
             <section className="space-y-2">
-              <p><strong className="text-slate-900">2. ATHENA messages are processed by Google Gemini</strong></p>
+              <p><strong className="text-foreground">2. ATHENA messages are processed by Google Gemini</strong></p>
               <p>When you use ATHENA, your message and the current check-in context needed to answer it are sent through Fit for Cancer&apos;s server endpoint to the Google Gemini API. The project uses a billing-enabled paid Gemini API service. Under Google&apos;s current paid-service data terms, prompts and responses are not used to improve Google products by default.</p>
               <p>Fit for Cancer configures Gemini API project logs for a 14-day retention period. These logs may be reviewed by the operator to evaluate ATHENA&apos;s quality and safety, troubleshoot problems, and improve how the assistant performs, and they can be deleted from project storage. Fit for Cancer does not attach a user account, name, or email address to an ATHENA request because the app does not collect those fields. Health information is still sensitive and is processed by an external AI provider, so avoid adding names, contact details, or other identifying information that is not needed for your question.</p>
               <p className="flex flex-wrap gap-x-4 gap-y-2">
-                <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-lime hover:underline">Gemini API terms <ExternalLink className="inline h-3 w-3" /></a>
-                <a href="https://ai.google.dev/gemini-api/docs/logs-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-lime hover:underline">Gemini logging & retention <ExternalLink className="inline h-3 w-3" /></a>
+                <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-link underline-offset-4 hover:underline">Gemini API terms <span className="sr-only">(opens in new tab)</span></a>
+                <a href="https://ai.google.dev/gemini-api/docs/logs-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-link underline-offset-4 hover:underline">Gemini logging & retention <span className="sr-only">(opens in new tab)</span></a>
               </p>
             </section>
 
             <section className="space-y-2">
-              <p><strong className="text-slate-900">3. Voice dictation uses your browser&apos;s speech-recognition feature</strong></p>
+              <p><strong className="text-foreground">3. Voice dictation uses your browser&apos;s speech-recognition feature</strong></p>
               <p>Fit for Cancer uses the browser Web Speech interface for dictation. The app does not separately save an audio recording or upload an audio file to the Fit for Cancer backend. Whether speech recognition happens entirely on your device or uses a browser, operating-system, or provider service depends on the browser and device you are using, so it should not be described as guaranteed local-only processing.</p>
             </section>
 
             <section className="space-y-2">
-              <p><strong className="text-slate-900">4. Privacy-focused usage analytics</strong></p>
+              <p><strong className="text-foreground">4. Privacy-focused usage analytics</strong></p>
               <p>From September 2026, Fit for Cancer uses GoatCounter to understand which pages and features people use. Aggregate events include visits to Movement, Nutrition, Energy Bank and ATHENA, recipe opens, ATHENA message and check-in counts, and an optional cancer category when you explicitly select one.</p>
               <p>We do not send fatigue scores or zones, Energy Bank history, Quick Notes, ATHENA conversation content, or other treatment context to GoatCounter. A cancer category recognised from free-text chat is not sent to analytics.</p>
               <p className="flex flex-wrap gap-x-4 gap-y-2">
-                <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-lime hover:underline">GoatCounter privacy <ExternalLink className="inline h-3 w-3" /></a>
+                <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-link underline-offset-4 hover:underline">GoatCounter privacy <span className="sr-only">(opens in new tab)</span></a>
               </p>
             </section>
 
             <section className="space-y-2">
-              <p><strong className="text-slate-900">5. Data minimisation</strong></p>
+              <p><strong className="text-foreground">5. Data minimisation</strong></p>
               <p>Health-related information deserves extra care. Fit for Cancer is designed to ask for only the context needed to organise its content and generate an assistant response, and to keep the core check-in history in your browser. This disclosure is intended to explain the app&apos;s actual data flow clearly rather than make a broad claim about legal or regulatory status.</p>
             </section>
 
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div className="rounded-xl bg-muted/60 p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-xs leading-relaxed text-slate-500" aria-live="polite">
+                <p className="text-xs leading-relaxed text-muted-foreground" aria-live="polite">
                   {hasClearedSavedData
                     ? clearIncomplete
                       ? 'Cleared in this tab. Your browser blocked part of the clear, so close any other open Fit for Cancer tabs to finish clearing them.'
                       : 'Saved browser data cleared.'
                     : 'Clear your saved fatigue score and zone, cancer-type context, daily check-in flag, and Energy Bank history from this browser.'}
                 </p>
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  className="min-h-11 px-4"
                   onClick={handleClearSavedData}
                   disabled={hasClearedSavedData}
-                  className={`inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition-shadow transition-transform transition-colors hover:border-rose-300 hover:text-rose-600 disabled:cursor-default disabled:opacity-60 ${INTERACTIVE_FOCUS_CLASS}`}
                 >
                   {hasClearedSavedData ? 'Saved Data Cleared' : 'Clear Saved Browser Data'}
-                </button>
+                </Button>
               </div>
             </div>
           </div>
         </CollapsibleCard>
       </div>
-
-      <div className="grid grid-cols-1 gap-8">
-        {citations.map((section) => (
-          <section key={section.category} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-center gap-3 border-b border-slate-200 bg-slate-50 px-6 py-4">
-              {section.icon}
-              <h2 className="text-base font-semibold text-slate-900">{section.category}</h2>
-            </div>
-            <div className="divide-y divide-slate-100">
-              {section.sources.map((source) => (
-                <a
-                  key={source.title}
-                  href={source.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Visit ${source.title} resource (opens in new tab)`}
-                  className={`group block p-6 transition-colors hover:bg-slate-50 ${INTERACTIVE_FOCUS_CLASS}`}
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="space-y-1">
-                      <h3 className="font-bold text-slate-900 transition-colors group-hover:text-brand-lime">{source.title}</h3>
-                      <p className="text-sm leading-relaxed text-slate-600">{source.description}</p>
-                    </div>
-                    <span className="rounded-lg bg-slate-100 p-2 text-slate-400 transition-colors group-hover:bg-brand-lime/10 group-hover:text-brand-lime">
-                      <ExternalLink className="h-5 w-5" />
-                    </span>
-                  </div>
-                </a>
-              ))}
-            </div>
-          </section>
-        ))}
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-8 shadow-sm">
-        <h3 className="mb-3 flex items-center gap-2 font-bold text-slate-900">
-          <ShieldAlert className="h-5 w-5 text-slate-600" />
-          Using Fit for Cancer safely
-        </h3>
-        <div className="space-y-3 text-sm leading-relaxed text-slate-600">
-          <p>
-            Fit for Cancer is an evidence-informed support tool, not a replacement for individualised medical, exercise physiology, physiotherapy, or dietetic care. Use the ideas here alongside the advice you receive from your treating team.
-          </p>
-          <p>
-            If something feels wrong, symptoms are new or worsening, or your treatment team has given you specific restrictions, follow their advice and seek appropriate clinical support rather than relying on the app.
-          </p>
-        </div>
-      </div>
+      {citations.map((section) => (
+        <section key={section.category} className="space-y-2">
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">{section.category}</h2>
+          <ResourceList items={section.sources} />
+        </section>
+      ))}
+
+      <section aria-labelledby="about-information-heading" className="space-y-3 rounded-xl bg-muted/60 p-4 text-sm text-muted-foreground">
+        <h2 id="about-information-heading" className="text-sm font-semibold text-foreground">
+          About this information
+        </h2>
+        <p className="leading-relaxed">
+          <strong>Using Fit for Cancer:</strong> This app provides evidence-informed self-management support. Your fatigue check-in helps organise content by your current energy; it is not a diagnosis, clinical triage tool, or treatment prescription. If you develop new or worsening symptoms, or are unsure what is safe for you, contact your treating team.
+        </p>
+        <h3 className="pt-1 font-medium text-foreground">Using Fit for Cancer safely</h3>
+        <p className="leading-relaxed">
+          Fit for Cancer is an evidence-informed support tool, not a replacement for individualised medical, exercise physiology, physiotherapy, or dietetic care. Use the ideas here alongside the advice you receive from your treating team.
+        </p>
+        <p className="leading-relaxed">
+          If something feels wrong, symptoms are new or worsening, or your treatment team has given you specific restrictions, follow their advice and seek appropriate clinical support rather than relying on the app.
+        </p>
+      </section>
 
       <SupportThisApp />
     </div>

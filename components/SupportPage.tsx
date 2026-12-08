@@ -1,6 +1,6 @@
 import React from 'react';
-import { ExternalLink, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { buttonVariants } from '@/components/ui/button';
 
 const KO_FI_URL = 'https://ko-fi.com/fitforcancer';
 
@@ -26,26 +26,23 @@ const SupportPage: React.FC = () => {
         </p>
       </div>
 
-      <section className="rounded-2xl border border-rose-100 bg-rose-50/60 p-6 shadow-sm">
-        <div className="flex items-start gap-3">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
-          <div className="space-y-4">
-            <div>
-              <h2 className="font-bold text-slate-900">Support through Ko-fi</h2>
-              <p className="mt-1 text-sm leading-6 text-slate-600">
-                Ko-fi keeps support for Fit For Cancer separate from my other work and gives people a simple way to chip in without creating an account inside the app.
-              </p>
-            </div>
-            <a
-              href={KO_FI_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-rose-500 px-6 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2"
-            >
-              Support on Ko-fi
-              <ExternalLink className="h-4 w-4" />
-            </a>
+      <section className="rounded-xl border border-border bg-card p-6">
+        <div className="space-y-4">
+          <div>
+            <h2 className="font-bold text-foreground">Support through Ko-fi</h2>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              Ko-fi keeps support for Fit For Cancer separate from my other work and gives people a simple way to chip in without creating an account inside the app.
+            </p>
           </div>
+          <a
+            href={KO_FI_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({ className: 'min-h-11 px-5' })}
+          >
+            Support on Ko-fi
+            <span className="sr-only"> (opens in new tab)</span>
+          </a>
         </div>
       </section>
 
@@ -53,7 +50,7 @@ const SupportPage: React.FC = () => {
         Want to know why the app exists?{' '}
         <Link
           to="/about"
-          className="font-semibold text-[color:var(--color-brand-green)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2"
+          className="font-semibold text-link underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           Read the story behind Fit For Cancer.
         </Link>

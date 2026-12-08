@@ -170,7 +170,7 @@ describe('Stage 4: safe app updates', () => {
     await user.click(screen.getByRole('button', { name: /open fit for cancer menu/i }));
     await user.click(screen.getByRole('menuitem', { name: /start a new conversation/i }));
     await waitFor(() => expect(applyUpdate).toHaveBeenCalledTimes(1));
-    expect(applyUpdate).toHaveBeenCalledWith(true);
+    expect(applyUpdate).toHaveBeenCalledWith();
   });
 
   it('does not apply an update while someone is browsing a secondary page', () => {

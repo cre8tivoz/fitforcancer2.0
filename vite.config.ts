@@ -42,31 +42,16 @@ export default defineConfig(() => {
             { src: '/maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
-        workbox: {
-          cleanupOutdatedCaches: true,
-          clientsClaim: true,
-          // No skipWaiting: a new service worker waits rather than taking
-          // over a page mid-conversation.
-          skipWaiting: false,
+        strategies: 'injectManifest',
+        srcDir: '.',
+        filename: 'sw.ts',
+        injectManifest: {
           // App shell plus the bundled catalogue (recipes, movements and
           // resources ship inside the JavaScript) and their images.
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,webp,woff2}'],
           // The admin page's code is never stored for offline use.
           globIgnores: ['**/BaselinePage-*.js'],
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-          navigateFallback: '/index.html',
-          // Admin pages and API calls always go to the network.
-          navigateFallbackDenylist: [/^\/api\//, /^\/baseline(?:\/|$)/],
-          // Google Fonts are deliberately not cached: the site's CSP
-          // (connect-src 'self') would block the service worker from
-          // fetching them. Offline, the system font is used instead.
-          runtimeCaching: [
-            {
-              // Never cache Athena replies or any other API response.
-              urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/api/'),
-              handler: 'NetworkOnly',
-            },
-          ],
         },
       }),
     ],

@@ -5,14 +5,14 @@ import { useEffect, useState } from 'react';
  *
  * vite-plugin-pwa runs in 'prompt' mode: a new version installs in the
  * background and waits. It never hard-reloads the page on its own. This hook
- * lets it take over only while `isSafeToReload` is true (Athena's welcome
- * screen with no conversation and no draft). Otherwise the waiting version
- * starts the next time every Fit for Cancer window is closed and reopened.
+ * requests activation only while `isSafeToReload` is true (Athena's welcome
+ * screen with no conversation and no draft). Other tabs can keep their
+ * current page and its cached assets until they can safely reload.
  */
 type UpdateStatus = 'idle' | 'waiting' | 'activated';
 
 let status: UpdateStatus = 'idle';
-let applyUpdate: ((reloadPage?: boolean) => Promise<void>) | null = null;
+let applyUpdate: (() => Promise<void>) | null = null;
 let registration: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 
@@ -68,8 +68,9 @@ export const usePwaUpdate = (isSafeToReload: boolean): void => {
     if (currentStatus === 'activated') {
       window.location.reload();
     } else if (currentStatus === 'waiting' && applyUpdate) {
-      // Activates the waiting version; the page then reloads once it takes control.
-      void applyUpdate(true);
+      // Request activation. Reload only on the subsequent status change,
+      // after checking this tab is still safe.
+      void applyUpdate();
     }
   }, [currentStatus, isSafeToReload]);
 };

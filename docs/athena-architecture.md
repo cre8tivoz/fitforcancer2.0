@@ -301,7 +301,7 @@ What the service worker stores (Workbox precache, after one successful online vi
 
 What it never stores:
 
-- `/api/*` responses (explicit `NetworkOnly` route), so no Athena reply is cached;
+- `/api/*` responses (passed through to the network), so no Athena reply is cached;
 - `/baseline`: navigations are excluded from the offline fallback and the admin page's code is left out of the precache;
 - transcript and carer PDF exports (in-memory `blob:` URLs);
 - Google Fonts (the site's CSP `connect-src 'self'` would block the service worker from fetching them), so offline text uses the system font.
@@ -310,7 +310,7 @@ A first visit with no connection cannot load; offline support starts after one o
 
 **Offline in Athena.** `hooks/useOnlineStatus.ts` follows `navigator.onLine`. When offline, Athena shows a calm note, keeps any typed message in the box unsent, disables Send and Retry, and points to Food, Movement and Resources. "Just a chat" still works because it is local.
 
-**Safe updates.** The plugin runs in `prompt` mode with `skipWaiting: false`, and `hooks/usePwaUpdate.ts` registers the service worker. A new version downloads in the background and waits. It takes over only when nothing would be lost — Athena's home screen with no conversation and no unsent draft — and otherwise starts the next time every Fit for Cancer window is closed and reopened. If another tab activates the new version, this tab still does not reload until it is in that safe state. (The previous `autoUpdate` + `skipWaiting` setup reloaded the page as soon as a new version installed.)
+**Safe updates.** A new service worker downloads in the background and waits. Any tab on Athena's welcome screen with no conversation or unsent draft can request activation. Each tab still waits for its own safe moment before reloading. The worker keeps old fingerprinted assets available for tabs that still run the older app, so their offline links keep working. A later activation with no open app windows removes the obsolete assets. If no tab requests activation, the browser activates the update after all app windows close.
 
 ## Route and scroll behaviour
 

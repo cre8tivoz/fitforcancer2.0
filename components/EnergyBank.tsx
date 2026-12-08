@@ -109,7 +109,7 @@ const EnergyBank: React.FC<EnergyBankProps> = ({ refreshKey = 0, currentFatigueS
           <EmptyHeader>
             <EmptyTitle className="text-base">No check-ins yet</EmptyTitle>
             <EmptyDescription>
-              Check-ins are made with Athena&apos;s Energy Bank. Your Energy Bank starts filling up as soon as you choose a fatigue score in ATHENA.
+              Your Energy Bank starts filling up as soon as you choose a fatigue score in ATHENA.
             </EmptyDescription>
           </EmptyHeader>
           <Button render={<Link to={ATHENA_PATH} />} className="min-h-11 px-4 sm:min-h-9">

@@ -128,6 +128,36 @@ describe('Athena header menu', () => {
     await waitFor(() => expect(document.activeElement).toBe(trigger()));
   });
 
+  it('asks to confirm Clear Saved Browser Data in a separate dialog: Cancel first, Shift+Tab reaches Clear data, Cancel keeps data', async () => {
+    const onClearSavedData = vi.fn();
+    const { user, menu } = await sharedItems('/', <AthenaHeader {...headerProps({ onClearSavedData })} />);
+    await user.click(within(menu).getByRole('menuitem', { name: /clear saved browser data/i }));
+
+    const dialog = await screen.findByRole('alertdialog', { name: /clear saved browser data\?/i });
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    expect(within(dialog).getByText('This clears saved data.')).toBeInTheDocument();
+    const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
+    const clear = within(dialog).getByRole('button', { name: 'Clear data' });
+    await waitFor(() => expect(document.activeElement).toBe(cancel));
+
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(clear);
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+
+    await user.click(cancel);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(onClearSavedData).not.toHaveBeenCalled();
+  });
+
+  it('runs onClearSavedData when Clear data is confirmed', async () => {
+    const onClearSavedData = vi.fn();
+    const { user, menu } = await sharedItems('/', <AthenaHeader {...headerProps({ onClearSavedData })} />);
+    await user.click(within(menu).getByRole('menuitem', { name: /clear saved browser data/i }));
+    await user.click(await screen.findByRole('button', { name: 'Clear data' }));
+    expect(onClearSavedData).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+  });
+
   it('moves between items with the arrow keys', async () => {
     const user = userEvent.setup();
     render(

@@ -10,6 +10,7 @@ import {
 import BrandLockup from '../BrandLockup';
 import { LOGO_MENU_ITEM_CLASS, LogoMenuBrowseGroup, LogoMenuProjectGroup } from '../LogoMenu';
 import FatigueScoreButtons from './FatigueScoreButtons';
+import { AlertDialog } from '@base-ui/react/alert-dialog';
 import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from '@/components/ui/menu';
 import { ZoneDot, zoneFromLegacy } from '@/components/ui/zone-dot';
 import type { CancerTypeOption } from '../../types';
@@ -105,6 +106,8 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
   const bankRef = useRef<HTMLDivElement>(null);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const [confirmingClearData, setConfirmingClearData] = useState(false);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const cancelClearRef = useRef<HTMLButtonElement>(null);
 
   // The logo menu is a Base UI Menu (outside click, Escape and focus return are built in).
   // The Energy Bank check-in is a plain disclosure, so it keeps its own dismissal handling.
@@ -131,12 +134,10 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
 
   const closeMenu = () => {
     setIsMoreMenuOpen(false);
-    setConfirmingClearData(false);
   };
 
   const handleMenuOpenChange = (open: boolean) => {
     setIsMoreMenuOpen(open);
-    setConfirmingClearData(false);
     if (open) {
       dismissHint();
       onHeaderInteraction?.();
@@ -152,6 +153,7 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
         <div className="relative">
           <Menu open={isMoreMenuOpen} onOpenChange={handleMenuOpenChange}>
             <MenuTrigger
+              ref={menuTriggerRef}
               aria-label="Open Fit for Cancer menu"
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-200/60 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -196,44 +198,55 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
               <MenuSeparator />
               <MenuGroup>
                 <MenuGroupLabel>Privacy</MenuGroupLabel>
-                {!confirmingClearData ? (
-                  <MenuItem
-                    closeOnClick={false}
-                    onClick={() => setConfirmingClearData(true)}
-                    className={`${LOGO_MENU_ITEM_CLASS} text-rose-700 data-highlighted:text-rose-700`}
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                    <span>Clear Saved Browser Data</span>
-                  </MenuItem>
-                ) : (
-                  <div className="rounded-xl bg-rose-50/70 p-3">
-                    <p className="text-xs leading-relaxed text-slate-700">{clearDataDescription}</p>
-                    <div className="mt-2.5 flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          closeMenu();
-                          onScorePickerOpenChange(false);
-                          onClearSavedData();
-                        }}
-                        className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-rose-700 px-3 text-xs font-semibold text-white hover:bg-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                      >
-                        Clear data
-                      </button>
-                      <button
-                        type="button"
-                        autoFocus
-                        onClick={() => setConfirmingClearData(false)}
-                        className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                )}
+                <MenuItem
+                  onClick={() => setConfirmingClearData(true)}
+                  className={`${LOGO_MENU_ITEM_CLASS} text-rose-700 data-highlighted:text-rose-700`}
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                  <span>Clear Saved Browser Data</span>
+                </MenuItem>
               </MenuGroup>
             </MenuPopup>
           </Menu>
+
+          {/* A separate alert dialog, outside the menu's keyboard scope, so Tab and
+              Shift+Tab move between Cancel and Clear data. Cancel gets focus first. */}
+          <AlertDialog.Root open={confirmingClearData} onOpenChange={setConfirmingClearData}>
+            <AlertDialog.Portal>
+              <AlertDialog.Backdrop className="fixed inset-0 z-[120] bg-black/20" />
+              <AlertDialog.Popup
+                initialFocus={cancelClearRef}
+                finalFocus={menuTriggerRef}
+                className="fixed left-1/2 top-1/2 z-[121] w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-popover p-5 text-popover-foreground shadow-xl"
+              >
+                <AlertDialog.Title className="text-base font-semibold text-foreground">
+                  Clear saved browser data?
+                </AlertDialog.Title>
+                <AlertDialog.Description className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {clearDataDescription}
+                </AlertDialog.Description>
+                <div className="mt-4 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmingClearData(false);
+                      onScorePickerOpenChange(false);
+                      onClearSavedData();
+                    }}
+                    className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-rose-700 px-3 text-sm font-semibold text-white hover:bg-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  >
+                    Clear data
+                  </button>
+                  <AlertDialog.Close
+                    ref={cancelClearRef}
+                    className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-border bg-background px-3 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Cancel
+                  </AlertDialog.Close>
+                </div>
+              </AlertDialog.Popup>
+            </AlertDialog.Portal>
+          </AlertDialog.Root>
 
           {showHint && (
             <div

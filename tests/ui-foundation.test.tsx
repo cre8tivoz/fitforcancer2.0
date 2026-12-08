@@ -1,0 +1,91 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { ZoneDot, zoneFromLegacy } from '@/components/ui/zone-dot';
+
+describe('ui foundation', () => {
+  afterEach(cleanup);
+
+  it('renders the default button', () => {
+    render(<Button>Save</Button>);
+    const button = screen.getByRole('button', { name: 'Save' });
+    expect(button).toHaveAttribute('data-slot', 'button');
+    expect(button.className).toContain('bg-primary');
+  });
+
+  it('opens a popover on click and closes it with Escape', async () => {
+    const user = userEvent.setup();
+    render(
+      <Popover>
+        <PopoverTrigger>Source</PopoverTrigger>
+        <PopoverContent>Reference details</PopoverContent>
+      </Popover>,
+    );
+    expect(screen.queryByText('Reference details')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Source' }));
+    expect(await screen.findByText('Reference details')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByText('Reference details')).not.toBeInTheDocument();
+  });
+
+  it('toggle group selects one value and moves focus with arrow keys', async () => {
+    const user = userEvent.setup();
+    render(
+      <ToggleGroup defaultValue={['green']} aria-label="Energy zone">
+        <ToggleGroupItem value="green">Green</ToggleGroupItem>
+        <ToggleGroupItem value="yellow">Yellow</ToggleGroupItem>
+        <ToggleGroupItem value="red">Red</ToggleGroupItem>
+      </ToggleGroup>,
+    );
+    const green = screen.getByRole('button', { name: 'Green' });
+    const yellow = screen.getByRole('button', { name: 'Yellow' });
+    expect(green).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(yellow);
+    expect(yellow).toHaveAttribute('aria-pressed', 'true');
+    expect(green).toHaveAttribute('aria-pressed', 'false');
+
+    green.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(yellow).toHaveFocus();
+  });
+
+  it('accordion is collapsed by default and expands on click', async () => {
+    const user = userEvent.setup();
+    render(
+      <Accordion>
+        <AccordionItem value="before">
+          <AccordionTrigger>Before you start</AccordionTrigger>
+          <AccordionContent>Check in with your care team.</AccordionContent>
+        </AccordionItem>
+      </Accordion>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Before you start' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Check in with your care team.')).toBeVisible();
+  });
+
+  it('zone dot shows a word and hides the dot from assistive tech', () => {
+    const { container } = render(<ZoneDot zone="yellow" />);
+    expect(screen.getByText('Yellow')).toBeInTheDocument();
+    expect(container.querySelector('[aria-hidden="true"]')).toBeTruthy();
+    cleanup();
+    render(<ZoneDot zone="red" label="Rest" showLabel={false} />);
+    expect(screen.getByText('Rest')).toHaveClass('sr-only');
+  });
+
+  it('maps legacy zone strings', () => {
+    expect(zoneFromLegacy('🟢 Green')).toBe('green');
+    expect(zoneFromLegacy('🟡 Yellow')).toBe('yellow');
+    expect(zoneFromLegacy('🔴 Red')).toBe('red');
+    expect(zoneFromLegacy('Green')).toBe('green');
+    expect(zoneFromLegacy('Purple')).toBeNull();
+  });
+});

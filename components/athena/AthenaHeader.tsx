@@ -83,7 +83,7 @@ export const useLogoMenuHint = (storageKey: string) => {
 };
 
 const MENU_ITEM_CLASS =
-  'flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)]';
+  'flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]';
 
 /**
  * The three-element Athena header: Fit for Cancer logomark menu · Athena ·
@@ -158,7 +158,7 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
   const scoreDotClass = zone ? BAND_DOT_CLASS[zone] ?? 'bg-slate-400' : 'bg-slate-400';
 
   return (
-    <header className="sticky top-0 z-30 shrink-0 border-b border-slate-200/80 bg-[color:var(--color-bg)]/95 px-4 py-2.5 backdrop-blur-xs">
+    <header className="sticky top-0 z-30 shrink-0 border-b border-slate-200/80 bg-[color:var(--color-brand-cream)]/95 px-4 py-2.5 backdrop-blur-xs">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
         <div className="relative" ref={moreMenuRef}>
           <button
@@ -173,7 +173,7 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
             aria-label="Open Fit for Cancer menu"
             aria-haspopup="menu"
             aria-expanded={isMoreMenuOpen}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-200/60 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-200/60 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2"
           >
             <BrandLockup compact markOnly variant="light" className="size-8" />
             <ChevronDown size={14} aria-hidden="true" />
@@ -187,16 +187,16 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
             >
               <span
                 aria-hidden="true"
-                className="absolute -top-[13px] left-[13px] block text-base leading-none text-neon-blue drop-shadow-[0_-1px_0_rgba(26,40,33,0.15)]"
+                className="absolute -top-[13px] left-[13px] block text-base leading-none text-brand-lime drop-shadow-[0_-1px_0_rgba(26,40,33,0.15)]"
               >
                 ▲
               </span>
-              <div className="flex items-center gap-1 rounded-xl bg-neon-blue pl-3 text-xs font-semibold leading-snug text-neon-dark shadow-lg ring-1 ring-neon-dark/15">
+              <div className="flex items-center gap-1 rounded-xl bg-brand-lime pl-3 text-xs font-semibold leading-snug text-brand-ink shadow-lg ring-1 ring-brand-ink/15">
                 <span className="py-2">Tap the logo anytime for Resources, Food, Movement &amp; exports.</span>
                 <button
                   type="button"
                   aria-label="Dismiss menu hint"
-                  className="min-h-11 min-w-11 shrink-0 rounded-xl text-base font-bold text-neon-dark hover:bg-neon-dark/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-dark"
+                  className="min-h-11 min-w-11 shrink-0 rounded-xl text-base font-bold text-brand-ink hover:bg-brand-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink"
                   onClick={dismissHint}
                 >
                   ×
@@ -272,7 +272,7 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
                 to="/about"
                 role="menuitem"
                 onClick={closeMenu}
-                className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)]"
+                className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]"
               >
                 <Info size={16} className="mr-2.5" />About Fit for Cancer
               </Link>
@@ -281,7 +281,7 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
                 to="/support"
                 role="menuitem"
                 onClick={closeMenu}
-                className="grid grid-cols-[16px_1fr] items-center gap-x-2.5 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)]"
+                className="grid grid-cols-[16px_1fr] items-center gap-x-2.5 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]"
               >
                 <Heart size={16} /><span className="block text-sm font-medium">Support Fit for Cancer</span>
                 <span className="col-start-2 block text-xs text-slate-500">
@@ -320,7 +320,7 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
                     <button
                       type="button"
                       onClick={() => setConfirmingClearData(false)}
-                      className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)]"
+                      className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]"
                     >
                       Cancel
                     </button>
@@ -357,7 +357,7 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
                         onScorePickerOpenChange(false);
                         bankRef.current?.querySelector('button')?.focus();
                       }}
-                      className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)]"
+                      className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]"
                     >
                       Done
                     </button>
@@ -367,7 +367,7 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
                     aria-label="Cancer type"
                     value={cancerType ?? ''}
                     onChange={(event) => onSelectCancerType((event.target.value as CancerTypeOption | '') || undefined)}
-                    className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-base sm:text-xs font-medium text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)]"
+                    className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-base sm:text-xs font-medium text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]"
                   >
                     <option value="">Select a cancer type</option>
                     {CANCER_TYPE_OPTIONS.map((option) => (
@@ -389,7 +389,7 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
                       onScorePickerOpenChange(false);
                       bankRef.current?.querySelector('button')?.focus();
                     }}
-                    className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)]"
+                    className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]"
                   >
                     Done
                   </button>
@@ -411,7 +411,7 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
                       onConfirmStaleScore();
                       onScorePickerOpenChange(false);
                     }}
-                    className="inline-flex min-h-11 items-center rounded-xl bg-[color:var(--color-nav)] px-3.5 text-xs font-semibold text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)]"
+                    className="inline-flex min-h-11 items-center rounded-xl bg-[color:var(--color-brand-ink)] px-3.5 text-xs font-semibold text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]"
                   >
                     Confirm {score}/10
                   </button>
@@ -421,7 +421,7 @@ const AthenaHeader: React.FC<AthenaHeaderProps> = ({
                       onSkipCheckIn();
                       onScorePickerOpenChange(false);
                     }}
-                    className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)]"
+                    className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]"
                   >
                     Skip for now
                   </button>

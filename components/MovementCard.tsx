@@ -80,11 +80,11 @@ const MovementCard: React.FC<MovementCardProps> = ({ movement }) => {
 
         <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
           <div className="flex items-center gap-1.5">
-            <Clock className="h-3.5 w-3.5 text-[color:var(--color-primary)]" aria-hidden="true" />
+            <Clock className="h-3.5 w-3.5 text-[color:var(--color-brand-green)]" aria-hidden="true" />
             <span>{movement.duration}</span>
           </div>
           <div className="flex min-w-0 items-center gap-1.5">
-            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[color:var(--color-primary)]" aria-hidden="true" />
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[color:var(--color-brand-green)]" aria-hidden="true" />
             <span>{movement.benefit}</span>
           </div>
         </div>
@@ -97,7 +97,7 @@ const MovementCard: React.FC<MovementCardProps> = ({ movement }) => {
           <h4 className="mb-3 text-[10px] font-black uppercase tracking-widest text-slate-400">Why it may help</h4>
           <div className="space-y-3">
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-primary)]/10 text-[color:var(--color-primary)]">
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-brand-green)]/10 text-[color:var(--color-brand-green)]">
                 <Brain className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
@@ -106,7 +106,7 @@ const MovementCard: React.FC<MovementCardProps> = ({ movement }) => {
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-tertiary)]/10 text-[color:var(--color-tertiary)]">
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-brand-blue)]/10 text-[color:var(--color-brand-blue)]">
                 <Dumbbell className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">

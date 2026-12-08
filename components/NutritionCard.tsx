@@ -90,7 +90,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ recipe }) => {
 
         <div className="p-5 flex flex-col flex-1">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <span className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider bg-[color:var(--color-accent)]/20 text-[color:var(--color-nav)] rounded-full border border-[color:var(--color-accent)]/40">
+            <span className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider bg-[color:var(--color-brand-lime)]/20 text-[color:var(--color-brand-ink)] rounded-full border border-[color:var(--color-brand-lime)]/40">
               {recipe.category}
             </span>
             <span className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700 rounded-full border border-slate-200">
@@ -132,7 +132,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ recipe }) => {
             ref={triggerRef}
             whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
-            className="group/cta flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-neon-blue px-4 py-3 text-sm font-bold text-neon-dark shadow-sm shadow-neon-blue/20 transition-colors duration-200 hover:bg-neon-blue/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2"
+            className="group/cta flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-lime px-4 py-3 text-sm font-bold text-brand-ink shadow-sm shadow-brand-lime/20 transition-colors duration-200 hover:bg-brand-lime/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2"
             onClick={openRecipe}
             aria-haspopup="dialog"
             aria-expanded={isModalOpen}
@@ -147,7 +147,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ recipe }) => {
                 href={recipe.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400 hover:text-neon-blue"
+                className="mt-3 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400 hover:text-brand-lime"
                 aria-label={`Open source for ${recipe.title} (opens in new tab)`}
               >
                 {recipe.citation}

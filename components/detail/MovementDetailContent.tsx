@@ -40,7 +40,7 @@ const MovementDetailContent: React.FC<MovementDetailContentProps> = ({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white">
-      <div className={`relative shrink-0 ${imageUrl ? 'h-48 sm:h-60' : 'bg-[color:var(--color-nav)] pt-14'}`}>
+      <div className={`relative shrink-0 ${imageUrl ? 'h-48 sm:h-60' : 'bg-[color:var(--color-brand-ink)] pt-14'}`}>
         {imageUrl && (
           <img
             src={imageUrl}
@@ -102,7 +102,7 @@ const MovementDetailContent: React.FC<MovementDetailContentProps> = ({
           <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500">Why it may help</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-4">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-primary)]/10 text-[color:var(--color-primary)]">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-brand-green)]/10 text-[color:var(--color-brand-green)]">
                 <Brain className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
@@ -111,7 +111,7 @@ const MovementDetailContent: React.FC<MovementDetailContentProps> = ({
               </div>
             </div>
             <div className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-4">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-tertiary)]/10 text-[color:var(--color-tertiary)]">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-brand-blue)]/10 text-[color:var(--color-brand-blue)]">
                 <Dumbbell className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
@@ -137,7 +137,7 @@ const MovementDetailContent: React.FC<MovementDetailContentProps> = ({
                 href={movement.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center justify-center gap-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 hover:text-[color:var(--color-primary)]"
+                className="inline-flex min-h-11 items-center justify-center gap-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 hover:text-[color:var(--color-brand-green)]"
                 aria-label={`Open source for ${movement.title} (opens in new tab)`}
               >
                 <span>{movement.citation}</span>

@@ -65,7 +65,7 @@ const AccordionItem: React.FC<AccordionItemProps> = ({
         aria-expanded={isOpen}
         aria-controls={panelId}
         onClick={onToggle}
-        className="flex min-h-16 w-full scroll-mt-36 items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--color-nav)]"
+        className="flex min-h-16 w-full scroll-mt-36 items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--color-brand-ink)]"
       >
         <span className="min-w-0">
           <span className="block font-bold text-slate-900">{title}</span>
@@ -101,7 +101,7 @@ const RoadmapList: React.FC<{ items: RoadmapItem[] }> = ({ items }) => (
     {items.map(({ title, text, icon: Icon }) => (
       <article key={title} className="rounded-xl border border-slate-100 bg-slate-50 p-4">
         <div className="flex items-start gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[color:var(--color-primary)] shadow-sm">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[color:var(--color-brand-green)] shadow-sm">
             <Icon className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
@@ -240,7 +240,7 @@ const MetricPlaceholder: React.FC<{ label: string; detail: string; icon: React.C
 }) => (
   <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
     <div className="flex items-center justify-between gap-3">
-      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-[color:var(--color-primary)]">
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-[color:var(--color-brand-green)]">
         <Icon className="h-5 w-5" aria-hidden="true" />
       </span>
       <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
@@ -321,7 +321,7 @@ const DataRoadmapPage: React.FC = () => {
             <a
               key={href}
               href={href}
-              className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)]"
+              className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]"
             >
               {label}
             </a>
@@ -331,7 +331,7 @@ const DataRoadmapPage: React.FC = () => {
 
       <section id="data" className="scroll-mt-32 space-y-6" aria-labelledby="data-heading">
         <div className="space-y-2">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[color:var(--color-primary)]">By the numbers</p>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[color:var(--color-brand-green)]">By the numbers</p>
           <h2 id="data-heading" className="text-2xl font-bold text-slate-900">Real usage, once there is enough to show</h2>
           <p className="text-sm leading-6 text-slate-600">
             Analytics collection began in September 2026. Earlier Fit For Cancer usage is not included.
@@ -389,7 +389,7 @@ const DataRoadmapPage: React.FC = () => {
               <p>
                 Repeat check-in use is worked out in the browser and reported only as a milestone. Clearing browser data or changing device can reset that local count.
               </p>
-              <Link to="/resources#privacy" className="inline-flex min-h-11 items-center font-semibold text-[color:var(--color-primary)] hover:underline">
+              <Link to="/resources#privacy" className="inline-flex min-h-11 items-center font-semibold text-[color:var(--color-brand-green)] hover:underline">
                 Read the privacy details →
               </Link>
             </div>
@@ -414,7 +414,7 @@ const DataRoadmapPage: React.FC = () => {
 
       <section id="roadmap" className="scroll-mt-32 space-y-6" aria-labelledby="roadmap-heading">
         <div className="space-y-2">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[color:var(--color-primary)]">Roadmap</p>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[color:var(--color-brand-green)]">Roadmap</p>
           <h2 id="roadmap-heading" className="text-2xl font-bold text-slate-900">Built, next, and maybe later</h2>
           <p className="text-sm leading-6 text-slate-600">
             This is the public version: meaningful product work only, without ticket numbers or technical release notes.
@@ -455,23 +455,23 @@ const DataRoadmapPage: React.FC = () => {
       </section>
 
       <section id="wrapped" className="scroll-mt-32" aria-labelledby="wrapped-heading">
-        <div className="overflow-hidden rounded-3xl bg-[color:var(--color-nav)] p-6 text-white shadow-lg sm:p-8">
+        <div className="overflow-hidden rounded-3xl bg-[color:var(--color-brand-ink)] p-6 text-white shadow-lg sm:p-8">
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-3">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-neon-blue">Coming at the end of the year</p>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-lime">Coming at the end of the year</p>
               <h2 id="wrapped-heading" className="text-3xl font-black tracking-tight">ATHENA WRAPPED 2026</h2>
               <p className="max-w-xl text-sm leading-6 text-white/70">
                 A lightweight look at how Fit For Cancer was actually used — the recipes people opened, the conversations started, the things people came back for and what it cost to keep ATHENA running.
               </p>
             </div>
-            <Sparkles className="h-8 w-8 shrink-0 text-neon-blue" aria-hidden="true" />
+            <Sparkles className="h-8 w-8 shrink-0 text-brand-lime" aria-hidden="true" />
           </div>
         </div>
       </section>
 
       <section id="developers" className="scroll-mt-32 space-y-6" aria-labelledby="developers-heading">
         <div className="space-y-2">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[color:var(--color-primary)]">Researchers & developers</p>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[color:var(--color-brand-green)]">Researchers & developers</p>
           <h2 id="developers-heading" className="text-2xl font-bold text-slate-900">Want to go deeper?</h2>
           <p className="text-sm leading-6 text-slate-600">
             The main page stays simple. Method, code and architecture live here for people who actually need them.
@@ -527,7 +527,7 @@ const DataRoadmapPage: React.FC = () => {
                   href="https://github.com/cre8tivoz/fitforcancer2.0/blob/main/CONTRIBUTING.md"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2"
                 >
                   <Code2 className="h-4 w-4" aria-hidden="true" />
                   Contributor guide

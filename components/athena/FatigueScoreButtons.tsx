@@ -34,7 +34,7 @@ const FatigueScoreButtons: React.FC<FatigueScoreButtonsProps> = ({
             disabled={disabled}
             aria-label={`Set fatigue score to ${value}`}
             aria-pressed={isSelected}
-            className={`min-h-11 rounded-xl border text-xs font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${toneClass} ${isSelected ? 'ring-2 ring-slate-900/35' : ''}`}
+            className={`min-h-11 rounded-xl border text-xs font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${toneClass} ${isSelected ? 'ring-2 ring-slate-900/35' : ''}`}
           >
             {value}
           </button>

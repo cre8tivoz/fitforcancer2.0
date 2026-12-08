@@ -86,7 +86,7 @@ const ExercisePage: React.FC<ExercisePageProps> = ({
       </div>
 
       {athenaTarget && (
-        <div className="rounded-xl border border-neon-blue/30 bg-neon-blue/5 px-4 py-3 text-sm text-slate-700">
+        <div className="rounded-xl border border-brand-lime/30 bg-brand-lime/5 px-4 py-3 text-sm text-slate-700">
           <span className="font-bold text-slate-900">From ATHENA:</span> {athenaTarget.title} is highlighted below. It stays visible here even if an older manual filter would otherwise hide it.
         </div>
       )}
@@ -122,7 +122,7 @@ const ExercisePage: React.FC<ExercisePageProps> = ({
             aria-checked={exerciseZoneFilter === 'All'}
             tabIndex={radioTabIndex(exerciseZoneFilter === 'All', 0, exerciseZoneCheckedIndex)}
             onClick={() => changeExerciseZoneFilter('All')}
-            className={`min-h-[44px] px-3 py-1 rounded-full text-xs font-bold transition-colors ${exerciseZoneFilter === 'All' ? 'bg-white shadow-sm text-slate-900 border border-slate-200' : 'text-slate-400 hover:text-slate-600'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2`}
+            className={`min-h-[44px] px-3 py-1 rounded-full text-xs font-bold transition-colors ${exerciseZoneFilter === 'All' ? 'bg-white shadow-sm text-slate-900 border border-slate-200' : 'text-slate-400 hover:text-slate-600'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2`}
           >
             All
           </button>
@@ -136,7 +136,7 @@ const ExercisePage: React.FC<ExercisePageProps> = ({
                 aria-checked={isActive}
                 tabIndex={radioTabIndex(isActive, index + 1, exerciseZoneCheckedIndex)}
                 onClick={() => changeExerciseZoneFilter(exerciseZoneFilter === zone ? 'All' : zone)}
-                className={`min-h-[44px] px-3 py-1 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 ${isActive ? 'bg-white shadow-sm text-slate-900 border border-slate-200' : 'text-slate-400 hover:text-slate-600'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2`}
+                className={`min-h-[44px] px-3 py-1 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 ${isActive ? 'bg-white shadow-sm text-slate-900 border border-slate-200' : 'text-slate-400 hover:text-slate-600'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2`}
               >
                 {zone}
               </button>
@@ -184,10 +184,10 @@ const ExercisePage: React.FC<ExercisePageProps> = ({
                 id={`movement-${movement.id}`}
                 tabIndex={isAthenaTarget ? -1 : undefined}
                 aria-label={isAthenaTarget ? `ATHENA recommendation: ${movement.title}` : undefined}
-                className={`scroll-mt-24 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-blue focus-visible:ring-offset-4 ${isAthenaTarget ? 'athena-target-arrival ring-2 ring-neon-blue ring-offset-4 ring-offset-[color:var(--color-bg)]' : ''}`}
+                className={`scroll-mt-24 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-lime focus-visible:ring-offset-4 ${isAthenaTarget ? 'athena-target-arrival ring-2 ring-brand-lime ring-offset-4 ring-offset-[color:var(--color-brand-cream)]' : ''}`}
               >
                 {isAthenaTarget && (
-                  <div className="mb-2 text-[10px] font-black uppercase tracking-[0.18em] text-neon-blue">ATHENA recommendation</div>
+                  <div className="mb-2 text-[10px] font-black uppercase tracking-[0.18em] text-brand-lime">ATHENA recommendation</div>
                 )}
                 <MovementCard movement={movement} />
               </div>
@@ -197,7 +197,7 @@ const ExercisePage: React.FC<ExercisePageProps> = ({
       ) : (
         <div className="py-12 text-center bg-white rounded-2xl border border-dashed border-slate-300">
           <h3 className="text-lg font-bold text-slate-800">No movements found for this zone</h3>
-          <button onClick={() => changeExerciseZoneFilter('All')} className="mt-2 text-neon-blue font-semibold hover:underline">View all movements</button>
+          <button onClick={() => changeExerciseZoneFilter('All')} className="mt-2 text-brand-lime font-semibold hover:underline">View all movements</button>
         </div>
       )}
 

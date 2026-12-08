@@ -41,7 +41,7 @@ const RecipeDetailContent: React.FC<RecipeDetailContentProps> = ({
         )}
         <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-5 sm:p-6">
           <div className="mb-2 flex flex-wrap gap-2">
-            <span className="rounded-full bg-neon-blue px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-neon-dark">
+            <span className="rounded-full bg-brand-lime px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-brand-ink">
               {recipe.category}
             </span>
             <span className="rounded-full border border-white/20 bg-white/20 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-md">
@@ -65,10 +65,10 @@ const RecipeDetailContent: React.FC<RecipeDetailContentProps> = ({
       </div>
 
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain bg-white p-5 sm:space-y-8 sm:p-8">
-        <div id={benefitId} className="rounded-2xl border border-neon-blue/20 bg-neon-blue/5 p-4">
+        <div id={benefitId} className="rounded-2xl border border-brand-lime/20 bg-brand-lime/5 p-4">
           <div className="mb-2 flex items-center gap-2">
-            <Info className="h-4 w-4 text-[color:var(--color-primary)]" aria-hidden="true" />
-            <h3 className="text-xs font-bold uppercase tracking-widest text-[color:var(--color-primary)]">
+            <Info className="h-4 w-4 text-[color:var(--color-brand-green)]" aria-hidden="true" />
+            <h3 className="text-xs font-bold uppercase tracking-widest text-[color:var(--color-brand-green)]">
               Why it may help
             </h3>
           </div>
@@ -92,7 +92,7 @@ const RecipeDetailContent: React.FC<RecipeDetailContentProps> = ({
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
           <div>
             <div className="mb-4 flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[color:var(--color-primary)]/10 text-[color:var(--color-primary)]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[color:var(--color-brand-green)]/10 text-[color:var(--color-brand-green)]">
                 <Info className="h-5 w-5" aria-hidden="true" />
               </div>
               <h3 className="font-bold text-slate-900">Ingredients</h3>
@@ -100,7 +100,7 @@ const RecipeDetailContent: React.FC<RecipeDetailContentProps> = ({
             <ul className="space-y-3">
               {recipe.ingredients.map((ing, i) => (
                 <li key={i} className="flex items-start gap-3 text-sm leading-relaxed text-slate-700">
-                  <div className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--color-primary)]" aria-hidden="true" />
+                  <div className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--color-brand-green)]" aria-hidden="true" />
                   <span>{ing}</span>
                 </li>
               ))}
@@ -109,7 +109,7 @@ const RecipeDetailContent: React.FC<RecipeDetailContentProps> = ({
 
           <div>
             <div className="mb-4 flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[color:var(--color-tertiary)]/12 text-[color:var(--color-tertiary)]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[color:var(--color-brand-blue)]/12 text-[color:var(--color-brand-blue)]">
                 <ChefHat className="h-5 w-5" aria-hidden="true" />
               </div>
               <h3 className="font-bold text-slate-900">Instructions</h3>
@@ -137,7 +137,7 @@ const RecipeDetailContent: React.FC<RecipeDetailContentProps> = ({
                 href={recipe.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3 flex min-h-11 items-center justify-center gap-1 text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 hover:text-[color:var(--color-primary)]"
+                className="mt-3 flex min-h-11 items-center justify-center gap-1 text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 hover:text-[color:var(--color-brand-green)]"
                 aria-label={`Open source for ${recipe.title} (opens in new tab)`}
               >
                 <span>{recipe.citation}</span>

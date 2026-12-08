@@ -57,7 +57,7 @@ const SupportPage: React.FC = () => {
         Want to know why the app exists?{' '}
         <Link
           to="/about"
-          className="font-semibold text-[color:var(--color-primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2"
+          className="font-semibold text-[color:var(--color-brand-green)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2"
         >
           Read the story behind Fit For Cancer.
         </Link>

@@ -17,12 +17,15 @@
   },
   "dependencies": {
     "@ai-sdk/google": "4.0.131",
+    "@base-ui/react": "^1.9.0",
     "@neondatabase/auth": "0.5.0-beta",
     "@neondatabase/serverless": "^1.2.2",
     "@tailwindcss/vite": "^4.3.5",
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
     "ai": "7.1.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "framer-motion": "^14.14.0",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.87.0",
@@ -33,6 +36,7 @@
     "react-router-dom": "^7.18.5",
     "recharts": "^3.11.3",
     "remark-gfm": "^4.0.1",
+    "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
     "workbox-window": "^7.4.1"
   },

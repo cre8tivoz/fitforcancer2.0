@@ -143,7 +143,7 @@ export const ConversationScrollButton: React.FC<ConversationScrollButtonProps> =
       type="button"
       onClick={() => context.scrollToBottom()}
       aria-label="Jump to latest ATHENA message"
-      className={`absolute bottom-4 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-lg transition-colors hover:border-neon-blue hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-blue focus-visible:ring-offset-2 ${className}`}
+      className={`absolute bottom-4 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-lg transition-colors hover:border-brand-lime hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-lime focus-visible:ring-offset-2 ${className}`}
       {...props}
     >
       {children ?? (

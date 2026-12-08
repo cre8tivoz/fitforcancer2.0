@@ -91,9 +91,9 @@ const EnergyBank: React.FC<EnergyBankProps> = ({ refreshKey = 0, currentFatigueS
   if (history.length === 0) {
     return (
       <div className="space-y-6 animate-fade-in">
-        <header className="rounded-3xl border border-[color:var(--color-primary)]/10 bg-white p-6 shadow-sm sm:p-8">
+        <header className="rounded-3xl border border-[color:var(--color-brand-green)]/10 bg-white p-6 shadow-sm sm:p-8">
           <div className="flex items-start gap-3">
-            <div className="rounded-2xl bg-[color:var(--color-accent)]/25 p-3 text-[color:var(--color-nav)]">
+            <div className="rounded-2xl bg-[color:var(--color-brand-lime)]/25 p-3 text-[color:var(--color-brand-ink)]">
               <Activity className="h-6 w-6" />
             </div>
             <div>
@@ -122,10 +122,10 @@ const EnergyBank: React.FC<EnergyBankProps> = ({ refreshKey = 0, currentFatigueS
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <header className="rounded-3xl border border-[color:var(--color-primary)]/10 bg-white p-6 shadow-sm sm:p-8">
+      <header className="rounded-3xl border border-[color:var(--color-brand-green)]/10 bg-white p-6 shadow-sm sm:p-8">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex items-start gap-3">
-            <div className="rounded-2xl bg-[color:var(--color-accent)]/25 p-3 text-[color:var(--color-nav)]">
+            <div className="rounded-2xl bg-[color:var(--color-brand-lime)]/25 p-3 text-[color:var(--color-brand-ink)]">
               <Activity className="h-6 w-6" />
             </div>
             <div>
@@ -170,8 +170,8 @@ const EnergyBank: React.FC<EnergyBankProps> = ({ refreshKey = 0, currentFatigueS
             >
               <defs>
                 <linearGradient id="energyBankLine" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--color-accent)" stopOpacity={1} />
-                  <stop offset="100%" stopColor="var(--color-primary)" stopOpacity={0.7} />
+                  <stop offset="0%" stopColor="var(--color-brand-lime)" stopOpacity={1} />
+                  <stop offset="100%" stopColor="var(--color-brand-green)" stopOpacity={0.7} />
                 </linearGradient>
               </defs>
               <CartesianGrid stroke="rgba(82, 121, 111, 0.12)" strokeDasharray="3 3" vertical={false} />
@@ -218,8 +218,8 @@ const EnergyBank: React.FC<EnergyBankProps> = ({ refreshKey = 0, currentFatigueS
                 dataKey="score"
                 stroke="url(#energyBankLine)"
                 strokeWidth={4}
-                dot={{ r: 5, strokeWidth: 3, fill: '#FAF7F2', stroke: 'var(--color-primary)' }}
-                activeDot={{ r: 8, strokeWidth: 3, fill: 'var(--color-accent)', stroke: 'var(--color-nav)' }}
+                dot={{ r: 5, strokeWidth: 3, fill: '#FAF7F2', stroke: 'var(--color-brand-green)' }}
+                activeDot={{ r: 8, strokeWidth: 3, fill: 'var(--color-brand-lime)', stroke: 'var(--color-brand-ink)' }}
               />
             </LineChart>
           </ResponsiveContainer>
@@ -228,7 +228,7 @@ const EnergyBank: React.FC<EnergyBankProps> = ({ refreshKey = 0, currentFatigueS
 
       <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div className="mb-4 flex items-center gap-2">
-          <CalendarDays className="h-5 w-5 text-[color:var(--color-primary)]" />
+          <CalendarDays className="h-5 w-5 text-[color:var(--color-brand-green)]" />
           <h2 className="text-lg font-bold text-slate-900">History Log</h2>
         </div>
 

@@ -39,7 +39,7 @@ export const MessageContent: React.FC<MessageContentProps> = ({
   <div
     className={`min-w-0 max-w-full text-sm leading-relaxed ${
       from === 'user'
-        ? 'w-fit max-w-[85%] rounded-2xl rounded-br-md bg-neon-blue px-4 py-3 text-neon-dark shadow-sm'
+        ? 'w-fit max-w-[85%] rounded-2xl rounded-br-md bg-brand-lime px-4 py-3 text-brand-ink shadow-sm'
         : 'w-full max-w-[92%] text-slate-800 sm:max-w-[88%]'
     } ${className}`}
     {...props}

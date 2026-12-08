@@ -137,9 +137,9 @@ const NutritionPage: React.FC<NutritionPageProps> = ({
             <label htmlFor="nutrition-search" className="mb-1.5 ml-1 block text-[10px] font-black text-slate-400 uppercase tracking-[0.15em]">Search recipes</label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input id="nutrition-search" type="text" placeholder="Search ingredients or recipes..." value={recipeSearchQuery} onChange={(event) => changeSearch(event.target.value)} className="w-full pl-10 pr-10 py-3 bg-white border border-slate-200 rounded-2xl shadow-sm transition-shadow transition-transform transition-colors text-sm focus:outline-none focus:ring-2 focus:ring-neon-blue" />
+              <input id="nutrition-search" type="text" placeholder="Search ingredients or recipes..." value={recipeSearchQuery} onChange={(event) => changeSearch(event.target.value)} className="w-full pl-10 pr-10 py-3 bg-white border border-slate-200 rounded-2xl shadow-sm transition-shadow transition-transform transition-colors text-sm focus:outline-none focus:ring-2 focus:ring-brand-lime" />
               {recipeSearchQuery && (
-                <button type="button" onClick={() => changeSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2" aria-label="Clear recipe search">
+                <button type="button" onClick={() => changeSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2" aria-label="Clear recipe search">
                   <X className="w-4 h-4" />
                 </button>
               )}
@@ -148,7 +148,7 @@ const NutritionPage: React.FC<NutritionPageProps> = ({
         </div>
 
         {athenaTarget && (
-          <div className="rounded-xl border border-neon-blue/30 bg-neon-blue/5 px-4 py-3 text-sm text-slate-700">
+          <div className="rounded-xl border border-brand-lime/30 bg-brand-lime/5 px-4 py-3 text-sm text-slate-700">
             <span className="font-bold text-slate-900">From ATHENA:</span> {athenaTarget.title} is highlighted below. It stays visible here even if an older search or filter would otherwise hide it.
           </div>
         )}
@@ -159,13 +159,13 @@ const NutritionPage: React.FC<NutritionPageProps> = ({
               <div className="flex max-w-full shrink-0 flex-col gap-1.5">
                 <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] ml-1">Energy Zone</span>
                 <div role="radiogroup" aria-label="Nutrition energy zone filter" onKeyDown={handleRadioGroupKeyDown} className="flex max-w-full overflow-x-auto bg-white p-1 rounded-full border border-slate-200 shadow-sm">
-                  <button type="button" role="radio" aria-checked={recipeZoneFilter === 'All'} tabIndex={radioTabIndex(recipeZoneFilter === 'All', 0, recipeZoneCheckedIndex)} onClick={() => changeRecipeZoneFilter('All')} className={`min-h-[44px] px-4 py-1.5 rounded-full text-xs font-bold transition-shadow transition-transform transition-colors ${recipeZoneFilter === 'All' ? 'bg-slate-900 text-white shadow-md' : 'text-slate-400 hover:text-slate-600'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2`}>
+                  <button type="button" role="radio" aria-checked={recipeZoneFilter === 'All'} tabIndex={radioTabIndex(recipeZoneFilter === 'All', 0, recipeZoneCheckedIndex)} onClick={() => changeRecipeZoneFilter('All')} className={`min-h-[44px] px-4 py-1.5 rounded-full text-xs font-bold transition-shadow transition-transform transition-colors ${recipeZoneFilter === 'All' ? 'bg-slate-900 text-white shadow-md' : 'text-slate-400 hover:text-slate-600'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2`}>
                     All
                   </button>
                   {ZONE_OPTIONS.map((zone, index) => {
                     const isActive = recipeZoneFilter === zone || (recipeZoneFilter === null && fatigueZone === zone);
                     return (
-                      <button key={zone} type="button" role="radio" aria-checked={isActive} tabIndex={radioTabIndex(isActive, index + 1, recipeZoneCheckedIndex)} onClick={() => changeRecipeZoneFilter(recipeZoneFilter === zone ? 'All' : zone)} className={`min-h-[44px] px-4 py-1.5 rounded-full text-xs font-bold transition-shadow transition-transform transition-colors flex items-center gap-1.5 ${isActive ? 'bg-white shadow-md text-slate-900 border border-slate-100' : 'text-slate-400 hover:text-slate-600'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2`}>
+                      <button key={zone} type="button" role="radio" aria-checked={isActive} tabIndex={radioTabIndex(isActive, index + 1, recipeZoneCheckedIndex)} onClick={() => changeRecipeZoneFilter(recipeZoneFilter === zone ? 'All' : zone)} className={`min-h-[44px] px-4 py-1.5 rounded-full text-xs font-bold transition-shadow transition-transform transition-colors flex items-center gap-1.5 ${isActive ? 'bg-white shadow-md text-slate-900 border border-slate-100' : 'text-slate-400 hover:text-slate-600'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2`}>
                         {zone}
                       </button>
                     );
@@ -176,7 +176,7 @@ const NutritionPage: React.FC<NutritionPageProps> = ({
                 <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] ml-1">Category</span>
                 <div role="radiogroup" aria-label="Recipe category filter" onKeyDown={handleRadioGroupKeyDown} className="flex w-full min-w-0 max-w-full gap-2 overflow-x-auto pb-2 pt-1 pr-1 md:flex-wrap md:overflow-visible scroll-fade-right">
                   {categories.map((category, index) => (
-                    <button key={category} type="button" role="radio" aria-checked={recipeCategoryFilter === category} tabIndex={radioTabIndex(recipeCategoryFilter === category, index, categories.indexOf(recipeCategoryFilter))} onClick={() => changeCategoryFilter(recipeCategoryFilter === category ? 'All' : category)} className={`min-h-11 px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-shadow transition-transform transition-colors border ${recipeCategoryFilter === category ? 'bg-neon-blue text-neon-dark border-neon-blue shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:border-neon-blue hover:text-neon-blue'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2`}>
+                    <button key={category} type="button" role="radio" aria-checked={recipeCategoryFilter === category} tabIndex={radioTabIndex(recipeCategoryFilter === category, index, categories.indexOf(recipeCategoryFilter))} onClick={() => changeCategoryFilter(recipeCategoryFilter === category ? 'All' : category)} className={`min-h-11 px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-shadow transition-transform transition-colors border ${recipeCategoryFilter === category ? 'bg-brand-lime text-brand-ink border-brand-lime shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:border-brand-lime hover:text-brand-lime'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2`}>
                       {category}
                     </button>
                   ))}
@@ -184,17 +184,17 @@ const NutritionPage: React.FC<NutritionPageProps> = ({
               </div>
             </div>
             {isFiltering && (
-              <button type="button" onClick={clearAllFilters} className="text-[10px] font-black text-neon-pink hover:underline uppercase tracking-[0.2em] flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2">
+              <button type="button" onClick={clearAllFilters} className="text-[10px] font-black text-brand-green hover:underline uppercase tracking-[0.2em] flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2">
                 <X className="w-3 h-3" />
                 Clear All Filters
               </button>
             )}
           </div>
           {recipeZoneFilter === null && fatigueZone && (
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-neon-blue/5 border border-neon-blue/10 rounded-lg">
-              <div className="h-2 w-2 rounded-full bg-neon-blue" />
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-brand-lime/5 border border-brand-lime/10 rounded-lg">
+              <div className="h-2 w-2 rounded-full bg-brand-lime" />
               <span className="sr-only">Following your current zone.</span>
-              <span className="text-[10px] font-bold text-neon-blue uppercase tracking-widest">Dynamic Mode Active: Following your {fatigueZone} Zone</span>
+              <span className="text-[10px] font-bold text-brand-lime uppercase tracking-widest">Dynamic Mode Active: Following your {fatigueZone} Zone</span>
             </div>
           )}
         </div>
@@ -210,10 +210,10 @@ const NutritionPage: React.FC<NutritionPageProps> = ({
                 id={`recipe-${recipe.id}`}
                 tabIndex={isAthenaTarget ? -1 : undefined}
                 aria-label={isAthenaTarget ? `ATHENA recommendation: ${recipe.title}` : undefined}
-                className={`scroll-mt-24 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-blue focus-visible:ring-offset-4 ${isAthenaTarget ? 'athena-target-arrival ring-2 ring-neon-blue ring-offset-4 ring-offset-[color:var(--color-bg)]' : ''}`}
+                className={`scroll-mt-24 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-lime focus-visible:ring-offset-4 ${isAthenaTarget ? 'athena-target-arrival ring-2 ring-brand-lime ring-offset-4 ring-offset-[color:var(--color-brand-cream)]' : ''}`}
               >
                 {isAthenaTarget && (
-                  <div className="mb-2 text-[10px] font-black uppercase tracking-[0.18em] text-neon-blue">ATHENA recommendation</div>
+                  <div className="mb-2 text-[10px] font-black uppercase tracking-[0.18em] text-brand-lime">ATHENA recommendation</div>
                 )}
                 <NutritionCard recipe={recipe} />
               </div>
@@ -227,7 +227,7 @@ const NutritionPage: React.FC<NutritionPageProps> = ({
           </div>
           <h3 className="text-lg font-bold text-slate-800">No recipes found</h3>
           <p className="text-slate-500 max-w-xs mx-auto mt-1">Try adjusting your search or filters.</p>
-          <button onClick={clearAllFilters} className="mt-4 text-neon-blue font-semibold hover:underline">Clear all filters</button>
+          <button onClick={clearAllFilters} className="mt-4 text-brand-lime font-semibold hover:underline">Clear all filters</button>
         </div>
       )}
     </div>

@@ -51,7 +51,7 @@ const AthenaCompactCard: React.FC<AthenaCompactCardProps> = ({
           type="button"
           onClick={(event) => onOpenDetail(recommendation, event.currentTarget)}
           aria-label={`View movement: ${movement.title}`}
-          className="inline-flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 bg-[color:var(--color-bg)] px-4 py-2.5 text-sm font-semibold text-slate-900 transition-colors hover:border-slate-300 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2"
+          className="inline-flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 bg-[color:var(--color-brand-cream)] px-4 py-2.5 text-sm font-semibold text-slate-900 transition-colors hover:border-slate-300 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2"
         >
           <span>View movement</span>
           <ArrowRight className="h-4 w-4 text-slate-500" aria-hidden="true" />
@@ -85,7 +85,7 @@ const AthenaCompactCard: React.FC<AthenaCompactCardProps> = ({
         type="button"
         onClick={(event) => onOpenDetail(recommendation, event.currentTarget)}
         aria-label={`View recipe: ${recipe.title}`}
-        className="inline-flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 bg-[color:var(--color-bg)] px-4 py-2.5 text-sm font-semibold text-slate-900 transition-colors hover:border-slate-300 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2"
+        className="inline-flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 bg-[color:var(--color-brand-cream)] px-4 py-2.5 text-sm font-semibold text-slate-900 transition-colors hover:border-slate-300 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2"
       >
         <span>View recipe</span>
         <ArrowRight className="h-4 w-4 text-slate-500" aria-hidden="true" />

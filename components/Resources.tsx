@@ -17,7 +17,7 @@ import SupportThisApp from './SupportThisApp';
 import { useLocation } from 'react-router-dom';
 
 const INTERACTIVE_FOCUS_CLASS =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--color-bg)]';
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--color-brand-cream)]';
 
 const ShieldAlert: React.FC<{ className?: string }> = ({ className }) => (
   <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -152,7 +152,7 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
     },
     {
       category: 'General Cancer Organisations',
-      icon: <Users className="h-5 w-5 text-neon-blue" />,
+      icon: <Users className="h-5 w-5 text-brand-lime" />,
       items: [
         {
           title: 'Cancer Council Australia',
@@ -309,7 +309,7 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
 
       <header className="rounded-2xl bg-slate-900 p-8 text-white shadow-lg">
         <div className="mb-4 flex items-center gap-3">
-          <BookOpen className="h-8 w-8 text-neon-blue" />
+          <BookOpen className="h-8 w-8 text-brand-lime" />
           <h1 className="text-3xl font-bold">Evidence & Resources</h1>
         </div>
         <p className="max-w-2xl opacity-80">
@@ -321,7 +321,7 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-5">
           <div className="flex items-center gap-3">
-            <Users className="h-6 w-6 text-neon-blue" />
+            <Users className="h-6 w-6 text-brand-lime" />
             <h2 className="text-lg font-bold tracking-tight text-slate-900">Support Organisations & Community</h2>
           </div>
           <span className="rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-500">Australian resources</span>
@@ -342,11 +342,11 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Visit ${item.title} resource (opens in new tab)`}
-                    className={`group flex h-full flex-col rounded-xl border border-slate-100 bg-slate-50 p-4 transition-shadow transition-transform transition-colors hover:border-neon-blue/30 hover:bg-white ${INTERACTIVE_FOCUS_CLASS}`}
+                    className={`group flex h-full flex-col rounded-xl border border-slate-100 bg-slate-50 p-4 transition-shadow transition-transform transition-colors hover:border-brand-lime/30 hover:bg-white ${INTERACTIVE_FOCUS_CLASS}`}
                   >
                     <div className="mb-2 flex items-start justify-between gap-4">
-                      <h4 className="text-sm font-bold text-slate-900 transition-colors group-hover:text-neon-blue">{item.title}</h4>
-                      <span className="rounded-lg bg-white p-1.5 text-slate-400 transition-colors group-hover:bg-neon-blue/10 group-hover:text-neon-blue">
+                      <h4 className="text-sm font-bold text-slate-900 transition-colors group-hover:text-brand-lime">{item.title}</h4>
+                      <span className="rounded-lg bg-white p-1.5 text-slate-400 transition-colors group-hover:bg-brand-lime/10 group-hover:text-brand-lime">
                         <ExternalLink className="h-3.5 w-3.5" />
                       </span>
                     </div>
@@ -494,11 +494,11 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`${article.cta}: ${article.title} (opens in new tab)`}
-                className={`block rounded-xl border border-slate-100 bg-slate-50 p-6 transition-colors hover:border-neon-blue/30 hover:bg-white ${INTERACTIVE_FOCUS_CLASS}`}
+                className={`block rounded-xl border border-slate-100 bg-slate-50 p-6 transition-colors hover:border-brand-lime/30 hover:bg-white ${INTERACTIVE_FOCUS_CLASS}`}
               >
                 <h4 className="mb-2 font-bold text-slate-900">{article.title}</h4>
                 <p className="mb-4 text-sm text-slate-600">{article.description}</p>
-                <span className="flex items-center gap-1 text-sm font-semibold text-neon-blue">
+                <span className="flex items-center gap-1 text-sm font-semibold text-brand-lime">
                   {article.cta}
                   <ExternalLink className="h-3 w-3" />
                 </span>
@@ -510,7 +510,7 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
         <CollapsibleCard
           id="privacy"
           title="Privacy & Sensitive Data Handling"
-          icon={<Globe className="h-6 w-6 text-[color:var(--color-tertiary)]" />}
+          icon={<Globe className="h-6 w-6 text-[color:var(--color-brand-blue)]" />}
           forceOpen={location.hash === '#privacy'}
         >
           <div className="space-y-6 text-sm leading-7 text-slate-600">
@@ -524,8 +524,8 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
               <p>When you use ATHENA, your message and the current check-in context needed to answer it are sent through Fit for Cancer&apos;s server endpoint to the Google Gemini API. The project uses a billing-enabled paid Gemini API service. Under Google&apos;s current paid-service data terms, prompts and responses are not used to improve Google products by default.</p>
               <p>Fit for Cancer configures Gemini API project logs for a 14-day retention period. These logs may be reviewed by the operator to evaluate ATHENA&apos;s quality and safety, troubleshoot problems, and improve how the assistant performs, and they can be deleted from project storage. Fit for Cancer does not attach a user account, name, or email address to an ATHENA request because the app does not collect those fields. Health information is still sensitive and is processed by an external AI provider, so avoid adding names, contact details, or other identifying information that is not needed for your question.</p>
               <p className="flex flex-wrap gap-x-4 gap-y-2">
-                <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-neon-blue hover:underline">Gemini API terms <ExternalLink className="inline h-3 w-3" /></a>
-                <a href="https://ai.google.dev/gemini-api/docs/logs-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-neon-blue hover:underline">Gemini logging & retention <ExternalLink className="inline h-3 w-3" /></a>
+                <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-lime hover:underline">Gemini API terms <ExternalLink className="inline h-3 w-3" /></a>
+                <a href="https://ai.google.dev/gemini-api/docs/logs-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-lime hover:underline">Gemini logging & retention <ExternalLink className="inline h-3 w-3" /></a>
               </p>
             </section>
 
@@ -539,7 +539,7 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
               <p>From September 2026, Fit for Cancer uses GoatCounter to understand which pages and features people use. Aggregate events include visits to Movement, Nutrition, Energy Bank and ATHENA, recipe opens, ATHENA message and check-in counts, and an optional cancer category when you explicitly select one.</p>
               <p>We do not send fatigue scores or zones, Energy Bank history, Quick Notes, ATHENA conversation content, or other treatment context to GoatCounter. A cancer category recognised from free-text chat is not sent to analytics.</p>
               <p className="flex flex-wrap gap-x-4 gap-y-2">
-                <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-neon-blue hover:underline">GoatCounter privacy <ExternalLink className="inline h-3 w-3" /></a>
+                <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-lime hover:underline">GoatCounter privacy <ExternalLink className="inline h-3 w-3" /></a>
               </p>
             </section>
 
@@ -590,10 +590,10 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="space-y-1">
-                      <h3 className="font-bold text-slate-900 transition-colors group-hover:text-neon-blue">{source.title}</h3>
+                      <h3 className="font-bold text-slate-900 transition-colors group-hover:text-brand-lime">{source.title}</h3>
                       <p className="text-sm leading-relaxed text-slate-600">{source.description}</p>
                     </div>
-                    <span className="rounded-lg bg-slate-100 p-2 text-slate-400 transition-colors group-hover:bg-neon-blue/10 group-hover:text-neon-blue">
+                    <span className="rounded-lg bg-slate-100 p-2 text-slate-400 transition-colors group-hover:bg-brand-lime/10 group-hover:text-brand-lime">
                       <ExternalLink className="h-5 w-5" />
                     </span>
                   </div>

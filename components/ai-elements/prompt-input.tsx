@@ -34,7 +34,7 @@ export const PromptInput: React.FC<PromptInputProps> = ({
   return (
     <form
       onSubmit={handleSubmit}
-      className={`rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow focus-within:border-neon-blue focus-within:ring-2 focus-within:ring-neon-blue/20 ${className}`}
+      className={`rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow focus-within:border-brand-lime focus-within:ring-2 focus-within:ring-brand-lime/20 ${className}`}
       {...props}
     >
       {children}
@@ -128,7 +128,7 @@ export const PromptInputButton: React.FC<PromptInputButtonProps> = ({
 }) => (
   <button
     type={type}
-    className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-transparent px-3 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-blue focus-visible:ring-offset-2 ${className}`}
+    className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-transparent px-3 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-lime focus-visible:ring-offset-2 ${className}`}
     {...props}
   />
 );
@@ -151,7 +151,7 @@ export const PromptInputSubmit: React.FC<PromptInputSubmitProps> = ({
       type="submit"
       disabled={disabled || isBusy}
       aria-label={isBusy ? 'ATHENA is responding' : 'Send message to ATHENA'}
-      className={`bg-neon-blue text-neon-dark hover:bg-neon-blue/90 hover:text-neon-dark ${className}`}
+      className={`bg-brand-lime text-brand-ink hover:bg-brand-lime/90 hover:text-brand-ink ${className}`}
       {...props}
     >
       {children ?? (

@@ -58,7 +58,7 @@ const AthenaRecommendationCard: React.FC<AthenaRecommendationCardProps> = ({ rec
             whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
             onClick={() => navigate(`/exercise?athena=${encodeURIComponent(movement.id)}`)}
-            className="group/cta inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 text-xs font-bold text-white transition-colors duration-200 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2"
+            className="group/cta inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 text-xs font-bold text-white transition-colors duration-200 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2"
           >
             <span>Open in Movement</span>
             <ArrowRight className="h-4 w-4 transition-transform duration-200 motion-safe:group-hover/cta:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />
@@ -104,7 +104,7 @@ const AthenaRecommendationCard: React.FC<AthenaRecommendationCardProps> = ({ rec
           whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
           transition={{ duration: 0.16, ease: 'easeOut' }}
           onClick={() => navigate(`/nutrition?athena=${encodeURIComponent(recipe.id)}`)}
-          className="group/cta inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 text-xs font-bold text-white transition-colors duration-200 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2"
+          className="group/cta inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 text-xs font-bold text-white transition-colors duration-200 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2"
         >
           <span>Open in Nutrition</span>
           <ArrowRight className="h-4 w-4 transition-transform duration-200 motion-safe:group-hover/cta:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />

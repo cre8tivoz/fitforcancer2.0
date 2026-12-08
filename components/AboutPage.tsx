@@ -7,7 +7,7 @@ const AboutPage: React.FC = () => {
     <div className="mx-auto max-w-2xl space-y-8 px-4 py-10 sm:px-6 animate-fade-in">
       <header className="space-y-4">
         <div className="flex items-center gap-3">
-          <Sparkles className="h-7 w-7 text-[color:var(--color-primary)]" />
+          <Sparkles className="h-7 w-7 text-[color:var(--color-brand-green)]" />
           <h1 className="text-3xl font-bold text-slate-900">About Fit For Cancer</h1>
         </div>
         <p className="text-lg font-semibold leading-relaxed text-slate-700">

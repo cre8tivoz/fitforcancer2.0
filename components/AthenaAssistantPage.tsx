@@ -47,11 +47,11 @@ import AthenaCompactCard from './athena/AthenaCompactCard';
 const MarkdownMessage = React.lazy(() => import('./MarkdownMessage'));
 
 const PILL_LINK_CLASS =
-  'inline-flex min-h-11 items-center rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-800 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2';
+  'inline-flex min-h-11 items-center rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-800 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2';
 const PRIMARY_BUTTON_CLASS =
-  'inline-flex min-h-11 items-center rounded-xl bg-[color:var(--color-nav)] px-4 text-xs font-semibold text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2 disabled:opacity-50';
+  'inline-flex min-h-11 items-center rounded-xl bg-[color:var(--color-brand-ink)] px-4 text-xs font-semibold text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2 disabled:opacity-50';
 const SECONDARY_BUTTON_CLASS =
-  'inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)]';
+  'inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)]';
 
 /**
  * Scrolls to the latest turn only when the reader sends a message. The sent
@@ -240,7 +240,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
     fatigueStateHydrated && !isScorePickerOpen && !fatigueState.cancerType && !cancerTypePromptDismissed;
 
   return (
-    <div className="mx-auto flex h-[100dvh] max-w-2xl flex-col bg-[color:var(--color-bg)] text-[color:var(--color-text)]">
+    <div className="mx-auto flex h-[100dvh] max-w-2xl flex-col bg-[color:var(--color-brand-cream)] text-[color:var(--color-brand-text)]">
       <AthenaHeader
         score={score}
         zone={fatigueState.zone}
@@ -315,7 +315,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
                         <button
                           type="button"
                           onClick={handleDismissCancerTypePrompt}
-                          className="inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2"
+                          className="inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2"
                         >
                           Skip for now
                         </button>
@@ -342,7 +342,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
                           <button
                             type="button"
                             onClick={handleSkip}
-                            className="inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2"
+                            className="inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2"
                           >
                             Skip &amp; browse
                           </button>
@@ -363,7 +363,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
                         type="button"
                         onClick={() => setInlinePicker((open) => !open)}
                         aria-expanded={inlinePicker}
-                        className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200/60 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2"
+                        className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200/60 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2"
                       >
                         {score === null ? 'Check in (0–10)' : `Fatigue ${score}/10`}
                       </button>
@@ -473,7 +473,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
                       <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Athena</div>
                       <MessageContent from="assistant">
                         <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-500">
-                          <span className="h-2 w-2 animate-pulse rounded-full bg-neon-blue" aria-hidden="true" />
+                          <span className="h-2 w-2 animate-pulse rounded-full bg-brand-lime" aria-hidden="true" />
                           Thinking…
                         </div>
                       </MessageContent>
@@ -486,7 +486,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
           </div>
         </Conversation>
 
-        <div className="shrink-0 border-t border-slate-200/60 bg-[color:var(--color-bg)] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5">
+        <div className="shrink-0 border-t border-slate-200/60 bg-[color:var(--color-brand-cream)] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5">
           <PromptInput aria-label="Message Athena" onSubmit={({ text }) => handleSend(text)} className="border-slate-200 bg-white shadow-xs">
             <PromptInputBody>
               <PromptInputTextarea

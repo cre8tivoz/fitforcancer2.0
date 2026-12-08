@@ -76,7 +76,7 @@ const mobileSecondaryNavItems = [
 ];
 
 const CONTROL_FOCUS_CLASS =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-nav)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--color-bg)]';
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--color-brand-cream)]';
 
 /**
  * Sends old /assistant bookmarks to Athena at `/`. The session lives above the
@@ -104,14 +104,14 @@ const Layout: React.FC = () => {
         to={to}
         onClick={() => setIsMobileMenuOpen(false)}
         aria-current={isCurrent ? 'page' : undefined}
-        className={`flex min-h-14 items-center gap-3 rounded-xl px-3 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-blue ${isCurrent ? 'bg-neon-blue text-neon-dark' : 'text-white hover:bg-white/10'}`}
+        className={`flex min-h-14 items-center gap-3 rounded-xl px-3 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-lime ${isCurrent ? 'bg-brand-lime text-brand-ink' : 'text-white hover:bg-white/10'}`}
       >
-        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isCurrent ? 'bg-neon-dark/10' : 'bg-white/10'}`}>
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isCurrent ? 'bg-brand-ink/10' : 'bg-white/10'}`}>
           <Icon className="h-4 w-4" />
         </span>
         <span className="min-w-0 text-left">
           <span className="block text-sm font-bold">{label}</span>
-          <span className={`block text-xs ${isCurrent ? 'text-neon-dark/70' : 'text-white/55'}`}>{description}</span>
+          <span className={`block text-xs ${isCurrent ? 'text-brand-ink/70' : 'text-white/55'}`}>{description}</span>
         </span>
       </Link>
     );
@@ -119,7 +119,7 @@ const Layout: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col max-w-4xl mx-auto px-4 sm:px-6 pb-6">
-      <nav className="sticky top-0 z-50 bg-[color:var(--color-nav)] backdrop-blur-md border-b border-white/10 shadow-sm">
+      <nav className="sticky top-0 z-50 bg-[color:var(--color-brand-ink)] backdrop-blur-md border-b border-white/10 shadow-sm">
         <div className="flex items-center justify-between px-4 sm:px-8 py-3 sm:py-4">
           <Link
             to="/"
@@ -135,7 +135,7 @@ const Layout: React.FC = () => {
               <Link
                 key={to}
                 to={to}
-                className={`inline-flex min-h-11 items-center px-4 py-2 rounded-full text-sm font-semibold transition-all ${location.pathname === to ? 'bg-neon-blue text-neon-dark shadow-lg shadow-neon-blue/20' : 'text-white/75 hover:text-white hover:bg-white/10'} ${CONTROL_FOCUS_CLASS}`}
+                className={`inline-flex min-h-11 items-center px-4 py-2 rounded-full text-sm font-semibold transition-all ${location.pathname === to ? 'bg-brand-lime text-brand-ink shadow-lg shadow-brand-lime/20' : 'text-white/75 hover:text-white hover:bg-white/10'} ${CONTROL_FOCUS_CLASS}`}
               >
                 {label}
               </Link>
@@ -145,7 +145,7 @@ const Layout: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsMobileMenuOpen((open) => !open)}
-            className="sm:hidden inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-blue focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--color-nav)]"
+            className="sm:hidden inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-lime focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--color-brand-ink)]"
             aria-expanded={isMobileMenuOpen}
             aria-controls="mobile-navigation-menu"
             aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -286,7 +286,7 @@ const App: React.FC = () => {
   return (
     <ErrorBoundary>
       <Routes>
-        <Route path="/baseline" element={<React.Suspense fallback={<div className="min-h-screen bg-[color:var(--color-bg)] p-8">Loading…</div>}><BaselinePage /></React.Suspense>} />
+        <Route path="/baseline" element={<React.Suspense fallback={<div className="min-h-screen bg-[color:var(--color-brand-cream)] p-8">Loading…</div>}><BaselinePage /></React.Suspense>} />
         {/* Athena renders on its own, outside the older six-tab Layout, so it
             is never double-wrapped. HOME_ENTRY (utils/homeEntry.ts) decides
             whether it lives at / or, as before Stage 4, at /assistant. */}

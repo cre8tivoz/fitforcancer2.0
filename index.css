@@ -1,18 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #52796f;
-  --color-accent: #c8e44a;
-  --color-tertiary: #4a6fa5;
-  --color-bg: #faf7f2;
-  --color-surface: #ffffff;
-  --color-nav: #1a2821;
-  --color-text: #1c1c1e;
-  --color-text-muted: #6b7280;
-  --color-neon-blue: #c8e44a;
-  --color-neon-pink: #52796f;
-  --color-neon-orange: #4a6fa5;
-  --color-neon-dark: #1a2821;
+  --color-brand-green: #52796f;
+  --color-brand-lime: #c8e44a;
+  --color-brand-blue: #4a6fa5;
+  --color-brand-cream: #faf7f2;
+  --color-brand-surface: #ffffff;
+  --color-brand-ink: #1a2821;
+  --color-brand-text: #1c1c1e;
+  --color-brand-text-muted: #6b7280;
   --font-display: "Inter", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
 
@@ -30,14 +26,67 @@
   --animate-slide-down: slide-down 0.3s ease-out;
 }
 
+/*
+ * shadcn semantic tokens, used by components/ui/*. Brand colours above stay
+ * as brand-* tokens. Chartreuse (primary) is fill-only: never use it as text
+ * or a focus ring on light backgrounds. The ring is dark olive instead.
+ */
+:root {
+  --background: #faf7f2;
+  --foreground: #1c1c1e;
+  --card: #ffffff;
+  --card-foreground: #1c1c1e;
+  --popover: #ffffff;
+  --popover-foreground: #1c1c1e;
+  --primary: #c8e44a;
+  --primary-foreground: #1a2821;
+  --secondary: #f1eee7;
+  --secondary-foreground: #1a2821;
+  --muted: #f1eee7;
+  --muted-foreground: #5f6368;
+  --accent: #eef3d6;
+  --accent-foreground: #1a2821;
+  --destructive: #b42318;
+  --border: #e4e0d6;
+  --input: #e4e0d6;
+  --ring: #4d5c12;
+  --radius: 0.75rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
 @layer base {
+  /* components/ui/* expect a themed border colour; scoped so existing screens are unchanged. */
+  [data-slot] {
+    border-color: var(--border);
+  }
+
   :root {
     color-scheme: light;
   }
 
   body {
-    background: var(--color-bg);
-    color: var(--color-text);
+    background: var(--color-brand-cream);
+    color: var(--color-brand-text);
     font-family: var(--font-body);
     overflow-x: hidden;
   }
@@ -70,8 +119,8 @@
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--color-accent) 55%, white);
-    color: var(--color-nav);
+    background: color-mix(in srgb, var(--color-brand-lime) 55%, white);
+    color: var(--color-brand-ink);
   }
 
   .tabular-nums,
@@ -83,7 +132,7 @@
 
 @keyframes athena-target-arrival {
   from {
-    background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    background-color: color-mix(in srgb, var(--color-brand-lime) 12%, transparent);
   }
   to {
     background-color: transparent;

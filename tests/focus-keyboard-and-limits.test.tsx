@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import App from '../App';
 import { buildRequestHistory } from '../hooks/useAthenaAssistant';
 import { ATHENA_MAX_MESSAGE_CHARS, ATHENA_MAX_TOTAL_CHARS } from '../utils/athenaLimits';
+import { deriveRecipeConstraints } from '../utils/athenaRecommendations';
 import type { AthenaTurnMessage } from '../hooks/useAthenaSession';
 
 const renderAt = (route: string) => {
@@ -195,6 +196,33 @@ describe('Athena message size limits (#101)', () => {
     const history = buildRequestHistory(transcript, 'b'.repeat(6000));
     expect(history).toHaveLength(1);
     expect(history[0].content.length).toBe(ATHENA_MAX_MESSAGE_CHARS);
-    expect(history[0].content.endsWith('b'.repeat(6000))).toBe(true);
+    // The start (the earlier ask) and the end (the newest words) both survive.
+    expect(history[0].content.startsWith('a'.repeat(3000))).toBe(true);
+    expect(history[0].content.endsWith('b'.repeat(3000))).toBe(true);
+  });
+
+  it('restates a food restriction when trimming has to drop the message that said it', () => {
+    const restriction = 'No dairy please, I am allergic to milk. I am vegan.';
+    const transcript: AthenaTurnMessage[] = Array.from({ length: 8 }, (_, index): AthenaTurnMessage[] => [
+      { id: `u${index}`, role: 'user', content: (index === 0 ? `${restriction} ` : '').padEnd(7490, 'x') },
+      { id: `m${index}`, role: 'model', content: 'r'.repeat(200) },
+    ]).flat();
+    const history = buildRequestHistory(transcript, 'Something to eat please');
+
+    expect(history.reduce((sum, turn) => sum + turn.content.length, 0)).toBeLessThanOrEqual(ATHENA_MAX_TOTAL_CHARS);
+    expect(history.every((turn) => turn.content.length <= ATHENA_MAX_MESSAGE_CHARS)).toBe(true);
+    expect(history.some((turn) => turn.content.includes(restriction))).toBe(false);
+    expect(history[0].content).toMatch(/^\(Reminder from earlier in this chat: I am allergic to milk\. I am vegan\.\)/);
+    const constraints = deriveRecipeConstraints(history);
+    expect(constraints.excludedAllergens).toContain('milk');
+    expect(constraints.vegan).toBe(true);
+  });
+
+  it('keeps the original ask of a long held request', () => {
+    const held = `Can you suggest a gentle dinner? ${'n'.repeat(5000)}`;
+    const history = buildRequestHistory([], `${held}\n\n${'z'.repeat(7000)}`);
+    expect(history[0].content.length).toBe(ATHENA_MAX_MESSAGE_CHARS);
+    expect(history[0].content.startsWith('Can you suggest a gentle dinner?')).toBe(true);
+    expect(history[0].content.endsWith('z'.repeat(3000))).toBe(true);
   });
 });

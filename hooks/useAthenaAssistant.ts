@@ -17,6 +17,7 @@ import {
   isUnusableScoreAnswer,
 } from '../utils/athenaTurnIntent';
 import { ATHENA_MAX_HISTORY_MESSAGES, ATHENA_MAX_MESSAGE_CHARS, ATHENA_MAX_TOTAL_CHARS } from '../utils/athenaLimits';
+import { deriveRecipeConstraints } from '../utils/athenaRecommendations';
 
 
 export const INTERRUPTED_REPLY_TEXT =
@@ -55,6 +56,44 @@ export const heldRequestContent = (
 };
 
 const SHORTENED_REPLY_TEXT = '(Earlier reply shortened to save space.)';
+const CLIPPED_GAP = '\n\n(…)\n\n';
+const RESTRICTION_REMINDER_RESERVE = 400;
+
+/** Keeps the start (often the original ask) and the end of an over-long turn. */
+const clipKeepingEnds = (content: string, max: number): string => {
+  if (content.length <= max) return content;
+  const head = Math.floor((max - CLIPPED_GAP.length) / 2);
+  return `${content.slice(0, head)}${CLIPPED_GAP}${content.slice(-(max - CLIPPED_GAP.length - head))}`;
+};
+
+// Words the server's restriction reader recognises for each allergen.
+const ALLERGEN_WORDS: Record<string, string> = {
+  peanut: 'peanuts',
+  tree_nut: 'tree nuts',
+  milk: 'milk',
+  egg: 'eggs',
+  fish: 'fish',
+  shellfish: 'shellfish',
+  wheat: 'gluten',
+  sesame: 'sesame',
+  soy: 'soy',
+};
+
+/** Restates restrictions found in all of the person's messages but missing from the trimmed request. */
+const restrictionReminder = (
+  allUserTurns: readonly ChatMessage[],
+  bounded: readonly ChatMessage[],
+): string | null => {
+  const full = deriveRecipeConstraints(allUserTurns);
+  const kept = deriveRecipeConstraints(bounded);
+  const keptAllergens = new Set(kept.excludedAllergens ?? []);
+  const sentences = (full.excludedAllergens ?? [])
+    .filter((allergen) => !keptAllergens.has(allergen) && ALLERGEN_WORDS[allergen])
+    .map((allergen) => `I am allergic to ${ALLERGEN_WORDS[allergen]}.`);
+  if (full.vegan && !kept.vegan) sentences.push('I am vegan.');
+  if (full.vegetarian && !kept.vegetarian) sentences.push('I am vegetarian.');
+  return sentences.length ? `(Reminder from earlier in this chat: ${sentences.join(' ')})` : null;
+};
 
 export const buildRequestHistory = (
   messages: readonly AthenaTurnMessage[],
@@ -86,29 +125,38 @@ export const buildRequestHistory = (
   }
   push({ role: 'user', content: finalUserContent });
 
-  // Stay inside the server's limits: no single message over the per-message
-  // cap (merged turns can grow past it), and the oldest turns are dropped
-  // until the whole request fits.
+  // Stay inside the server's limits: the newest 32 turns, no single message
+  // over the per-message cap (merged turns can grow past it), Athena's oldest
+  // replies shortened first, then the oldest turns dropped until it fits.
+  // Room is kept for a food-restriction reminder (see below).
+  const budget = ATHENA_MAX_TOTAL_CHARS - RESTRICTION_REMINDER_RESERVE;
   const bounded = (turns.length > ATHENA_MAX_HISTORY_MESSAGES ? turns.slice(-ATHENA_MAX_HISTORY_MESSAGES) : turns).map(
-    (turn) =>
-      turn.content.length > ATHENA_MAX_MESSAGE_CHARS
-        ? { ...turn, content: turn.content.slice(-ATHENA_MAX_MESSAGE_CHARS) }
-        : turn,
+    (turn) => ({ ...turn, content: clipKeepingEnds(turn.content, ATHENA_MAX_MESSAGE_CHARS) }),
   );
   let totalChars = bounded.reduce((sum, turn) => sum + turn.content.length, 0);
-  // Shorten Athena's oldest replies first. The person's own words stay,
-  // because food restrictions ("no dairy") are read from them on the server.
-  for (let index = 0; index < bounded.length - 1 && totalChars > ATHENA_MAX_TOTAL_CHARS; index += 1) {
+  for (let index = 0; index < bounded.length - 1 && totalChars > budget; index += 1) {
     const turn = bounded[index];
     if (turn.role !== 'model' || turn.content.length <= SHORTENED_REPLY_TEXT.length) continue;
     totalChars -= turn.content.length - SHORTENED_REPLY_TEXT.length;
     bounded[index] = { ...turn, content: SHORTENED_REPLY_TEXT };
   }
-  while (bounded.length > 1 && totalChars > ATHENA_MAX_TOTAL_CHARS) {
+  while (bounded.length > 1 && totalChars > budget) {
     totalChars -= bounded.shift()!.content.length;
   }
   // The provider expects the conversation to open with the person.
   while (bounded.length > 1 && bounded[0].role !== 'user') bounded.shift();
+
+  // The server reads food restrictions ("no dairy") only from the person's
+  // words it receives. If trimming cut any out, restate them at the start so
+  // the recipe filter still applies them.
+  const reminder = restrictionReminder([...turns.filter((turn) => turn.role === 'user')], bounded);
+  if (reminder) {
+    const first = bounded[0];
+    bounded[0] = {
+      ...first,
+      content: `${reminder}\n\n${clipKeepingEnds(first.content, ATHENA_MAX_MESSAGE_CHARS - reminder.length - 2)}`,
+    };
+  }
   return bounded;
 };
 

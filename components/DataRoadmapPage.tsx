@@ -546,7 +546,7 @@ const DataRoadmapPage: React.FC = () => {
                 <figcaption className="mb-4 font-bold text-slate-900">Privacy boundary</figcaption>
                 <img
                   src={privacyBoundaryDiagram}
-                  alt="Diagram showing Energy Bank history staying on-device, ATHENA questions and current fatigue or cancer context going through the Fit For Cancer server to the AI provider, and anonymous usage events going separately to GoatCounter."
+                  alt="Diagram showing Energy Bank history, cancer type and your current score staying saved in your browser, a chat recovery copy staying in your tab only, ATHENA questions and current fatigue or cancer context going through the Fit For Cancer server to the AI provider, and anonymous usage counts going separately to GoatCounter."
                   className="h-auto w-full rounded-xl bg-white"
                 />
               </figure>

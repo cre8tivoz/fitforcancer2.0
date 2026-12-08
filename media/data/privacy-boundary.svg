@@ -1,36 +1,48 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" role="img" aria-labelledby="title desc">
   <title id="title">Fit For Cancer privacy boundary</title>
-  <desc id="desc">Energy Bank history stays in the browser, ATHENA questions and current fatigue and cancer context pass through the Fit For Cancer server to the AI provider, and anonymous usage events go separately to GoatCounter.</desc>
+  <desc id="desc">Your cancer type, latest 30 Energy Bank check-ins and current fatigue score stay saved in your browser. A tab-only recovery copy of your chat and any chat password stay on your device and go when the tab closes. Each ATHENA question and your current fatigue and cancer context pass through the Fit For Cancer server to the AI provider, and the app keeps no chat database. Anonymous page and event counts go separately to GoatCounter and never include your score, notes or chat.</desc>
   <defs>
-    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    <marker id="arrow" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L14,7 L0,14 z" fill="#8a8f98"/>
     </marker>
   </defs>
-  <rect width="1200" height="620" rx="32" fill="#f8fafc"/>
+  <rect width="1200" height="620" rx="32" fill="#faf7f2"/>
   <g font-family="Inter, Arial, sans-serif" text-anchor="middle">
-    <rect x="420" y="55" width="360" height="95" rx="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
-    <text x="600" y="113" font-size="26" font-weight="700" fill="#0f172a">Your browser</text>
-
-    <line x1="500" y1="150" x2="285" y2="245" stroke="#64748b" stroke-width="4" marker-end="url(#arrow)"/>
-    <line x1="600" y1="150" x2="600" y2="235" stroke="#64748b" stroke-width="4" marker-end="url(#arrow)"/>
-    <line x1="700" y1="150" x2="915" y2="245" stroke="#64748b" stroke-width="4" marker-end="url(#arrow)"/>
-
-    <rect x="70" y="270" width="360" height="150" rx="24" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="2"/>
-    <text x="250" y="324" font-size="22" font-weight="700" fill="#0f172a">Energy Bank history</text>
-    <text x="250" y="358" font-size="20" fill="#475569">stays on your device</text>
-
-    <rect x="420" y="260" width="360" height="170" rx="24" fill="#f0f9ff" stroke="#bae6fd" stroke-width="2"/>
-    <text x="600" y="310" font-size="21" font-weight="700" fill="#0f172a">ATHENA question + current</text>
-    <text x="600" y="342" font-size="21" font-weight="700" fill="#0f172a">fatigue / cancer context</text>
-    <text x="600" y="384" font-size="19" fill="#475569">Fit For Cancer server</text>
-
-    <rect x="790" y="270" width="340" height="150" rx="24" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="2"/>
-    <text x="960" y="324" font-size="22" font-weight="700" fill="#0f172a">Anonymous usage events</text>
-    <text x="960" y="358" font-size="20" fill="#475569">GoatCounter</text>
-
-    <line x1="600" y1="430" x2="600" y2="495" stroke="#64748b" stroke-width="4" marker-end="url(#arrow)"/>
-
-    <rect x="440" y="515" width="320" height="70" rx="20" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
-    <text x="600" y="558" font-size="22" font-weight="700" fill="#0f172a">AI provider</text>
+    <rect x="30" y="30" width="800" height="320" rx="26" fill="#f3efe6" stroke="#ddd6c8" stroke-width="2"/>
+    <text x="430" y="72" font-size="26" font-weight="700" fill="#1a2821">On your device</text>
+    <rect x="50" y="100" width="240" height="230" rx="18" fill="#ffffff" stroke="#ddd6c8" stroke-width="2"/>
+    <text x="170.0" y="161.0" font-size="24" font-weight="700" fill="#1a2821">Saved in browser</text>
+    <text x="170.0" y="192.0" font-size="21" font-weight="400" fill="#4b5563">Cancer type (14 days)</text>
+    <text x="170.0" y="223.0" font-size="21" font-weight="400" fill="#4b5563">Last 30 Energy Bank</text>
+    <text x="170.0" y="254.0" font-size="21" font-weight="400" fill="#4b5563">check-ins</text>
+    <text x="170.0" y="285.0" font-size="21" font-weight="400" fill="#4b5563">Current score, zone</text>
+    <rect x="310" y="100" width="240" height="230" rx="18" fill="#ffffff" stroke="#ddd6c8" stroke-width="2"/>
+    <text x="430.0" y="161.0" font-size="24" font-weight="700" fill="#1a2821">This tab only</text>
+    <text x="430.0" y="192.0" font-size="21" font-weight="400" fill="#4b5563">Chat recovery copy</text>
+    <text x="430.0" y="223.0" font-size="21" font-weight="400" fill="#4b5563">Chat password,</text>
+    <text x="430.0" y="254.0" font-size="21" font-weight="400" fill="#4b5563">if asked</text>
+    <text x="430.0" y="285.0" font-size="21" font-weight="400" fill="#4b5563">Gone when tab closes</text>
+    <rect x="570" y="100" width="240" height="230" rx="18" fill="#ffffff" stroke="#ddd6c8" stroke-width="2"/>
+    <text x="690.0" y="192.0" font-size="24" font-weight="700" fill="#1a2821">In memory</text>
+    <text x="690.0" y="223.0" font-size="21" font-weight="400" fill="#4b5563">Your chat and</text>
+    <text x="690.0" y="254.0" font-size="21" font-weight="400" fill="#4b5563">unsent draft</text>
+    <rect x="870" y="30" width="300" height="320" rx="20" fill="#ffffff" stroke="#ddd6c8" stroke-width="2"/>
+    <text x="1020.0" y="136.0" font-size="24" font-weight="700" fill="#1a2821">Anonymous counts</text>
+    <text x="1020.0" y="167.0" font-size="21" font-weight="400" fill="#4b5563">GoatCounter</text>
+    <text x="1020.0" y="198.0" font-size="21" font-weight="400" fill="#4b5563">Page views and a few</text>
+    <text x="1020.0" y="229.0" font-size="21" font-weight="400" fill="#4b5563">generic events. Never</text>
+    <text x="1020.0" y="260.0" font-size="21" font-weight="400" fill="#4b5563">score, notes or chat</text>
+    <path d="M830 190 H862" fill="none" stroke="#8a8f98" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round" marker-end="url(#arrow)"/>
+    <path d="M690 350 V418" fill="none" stroke="#8a8f98" stroke-width="3" marker-end="url(#arrow)"/>
+    <rect x="520" y="420" width="340" height="90" rx="20" fill="#ffffff" stroke="#ddd6c8" stroke-width="2"/>
+    <text x="690.0" y="457.5" font-size="24" font-weight="700" fill="#1a2821">Fit For Cancer server</text>
+    <text x="690.0" y="488.5" font-size="21" font-weight="400" fill="#4b5563">No chat database</text>
+    <path d="M690 510 V538" fill="none" stroke="#8a8f98" stroke-width="3" marker-end="url(#arrow)"/>
+    <rect x="520" y="540" width="340" height="60" rx="20" fill="#ffffff" stroke="#ddd6c8" stroke-width="2"/>
+    <text x="690.0" y="578.0" font-size="24" font-weight="700" fill="#1a2821">AI provider</text>
+    <text x="706" y="392" font-size="19" fill="#4b5563" text-anchor="start">Question and context</text>
+    <rect x="40.0" y="430" width="440" height="32" rx="16" fill="#c8e44a"/>
+    <text x="260" y="452" font-size="19" font-weight="700" fill="#1a2821">Clear Saved Browser Data wipes it all</text>
+    <text x="260" y="490" font-size="19" fill="#4b5563">and tells other open tabs to do the same</text>
   </g>
 </svg>

@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
 import App from '../App';
-import { buildRequestHistory, requestDietaryRestrictions } from '../hooks/useAthenaAssistant';
+import { buildRequestHistory, heldRequestContent, requestDietaryRestrictions } from '../hooks/useAthenaAssistant';
+import { recipeConstraintsFor } from '../api/gemini';
 import { ATHENA_MAX_MESSAGE_CHARS, ATHENA_MAX_TOTAL_CHARS } from '../utils/athenaLimits';
 import type { AthenaTurnMessage } from '../hooks/useAthenaSession';
 
@@ -241,4 +242,21 @@ describe('Athena message size limits (#101)', () => {
     expect(history[0].content.startsWith('Can you suggest a gentle dinner?')).toBe(true);
     expect(history[0].content.endsWith('z'.repeat(3000))).toBe(true);
   });
+
+  it("keeps a vegan request when a later message in the held turn says someone else is not vegan", () => {
+    // The held request and the message sent while it waited are joined into one turn.
+    const held = { turnId: 'u1', originalPrompt: 'Can I have a vegan recipe please?' };
+    const transcript: AthenaTurnMessage[] = [
+      { id: 'u1', role: 'user', content: held.originalPrompt },
+      { id: 'm1', role: 'model', content: 'How is your energy today?', localOnly: true },
+      { id: 'u2', role: 'user', content: 'My partner is not vegan' },
+    ];
+    const joined = heldRequestContent(held, transcript, '6');
+    expect(requestDietaryRestrictions([], joined)).toEqual({ vegan: true });
+    expect(recipeConstraintsFor({ history: [{ role: 'user', content: joined }] }).vegan).toBe(true);
+    // A person's own "not vegan" still counts.
+    expect(requestDietaryRestrictions([], "I'm not vegan, just something light")).toBeUndefined();
+    expect(requestDietaryRestrictions([], "I'm vegetarian. My kids are not vegetarian.")).toEqual({ vegetarian: true });
+  });
 });
+

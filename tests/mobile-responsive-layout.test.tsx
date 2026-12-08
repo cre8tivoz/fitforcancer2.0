@@ -63,7 +63,7 @@ describe('mobile responsive interaction regressions', () => {
     expect(page).toContain('h-[100dvh] max-w-2xl');
   });
 
-  it('constrains Nutrition filter scrollers to the mobile viewport', () => {
+  it('keeps Nutrition filters as single menu buttons that wrap within the viewport', () => {
     render(
       <MemoryRouter>
         <NutritionPage
@@ -78,12 +78,13 @@ describe('mobile responsive interaction regressions', () => {
       </MemoryRouter>,
     );
 
-    const categoryGroup = screen.getByRole('radiogroup', { name: /recipe category filter/i });
-    expect(categoryGroup).toHaveClass('w-full', 'min-w-0', 'max-w-full', 'overflow-x-auto');
-    expect(categoryGroup.parentElement).toHaveClass('w-full', 'min-w-0');
-
-    const zoneGroup = screen.getByRole('radiogroup', { name: /nutrition energy zone filter/i });
-    expect(zoneGroup).toHaveClass('max-w-full', 'overflow-x-auto');
+    const energy = screen.getByRole('button', { name: /^Energy: Yellow/ });
+    const category = screen.getByRole('button', { name: /^Category: All/ });
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+    // Both triggers sit in one wrapping row, so they never widen the page.
+    expect(energy.parentElement).toBe(category.parentElement);
+    expect(energy.parentElement).toHaveClass('flex-wrap', 'min-w-0');
+    expect(energy).toHaveClass('min-h-11');
   });
 
   it('keeps the Movement energy filter within narrow mobile viewports', () => {

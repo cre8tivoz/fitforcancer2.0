@@ -189,7 +189,7 @@ describe('ATHENA recommendation destinations', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/highlighted below/i)).toHaveTextContent('Poached Chicken & Steamed Greens');
+    expect(screen.getByText(/Suggested by Athena/i)).toHaveTextContent('Poached Chicken & Steamed Greens');
     expect(screen.getByText('Poached Chicken & Steamed Greens')).toBeInTheDocument();
     const target = screen.getByLabelText('ATHENA recommendation: Poached Chicken & Steamed Greens');
     await waitFor(() => expect(document.activeElement).toBe(target));
@@ -197,7 +197,7 @@ describe('ATHENA recommendation destinations', () => {
     await user.type(screen.getByRole('textbox', { name: /search recipes/i }), 'x');
 
     expect(screen.getByTestId('location')).toHaveTextContent('/nutrition');
-    expect(screen.queryByText(/From ATHENA:/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Suggested by Athena/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Poached Chicken & Steamed Greens')).not.toBeInTheDocument();
   });
 });

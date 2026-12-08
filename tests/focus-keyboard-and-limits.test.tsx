@@ -39,10 +39,10 @@ describe('Recipe cards and dialog focus (#99, #100)', () => {
     expect(search).toHaveFocus();
   });
 
-  it('returns focus to "View recipe" only after the dialog closes', async () => {
+  it('returns focus to the recipe card only after the dialog closes', async () => {
     const user = userEvent.setup();
     renderAt('/nutrition');
-    const [trigger] = await screen.findAllByRole('button', { name: /view recipe/i });
+    const [trigger] = await screen.findAllByRole('button', { name: /^open recipe:/i });
     expect(trigger).not.toHaveFocus();
     await user.click(trigger);
     const dialog = await screen.findByRole('dialog');
@@ -54,72 +54,48 @@ describe('Recipe cards and dialog focus (#99, #100)', () => {
   it('keeps Shift+Tab and Tab inside the dialog straight after it opens', async () => {
     const user = userEvent.setup();
     renderAt('/nutrition');
-    const [trigger] = await screen.findAllByRole('button', { name: /view recipe/i });
+    const [trigger] = await screen.findAllByRole('button', { name: /^open recipe:/i });
     await user.click(trigger);
     const dialog = await screen.findByRole('dialog');
-    await waitFor(() => expect(document.activeElement).not.toBe(trigger));
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
 
-    const focusable = Array.from(
-      dialog.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
-    );
-    await user.tab({ shift: true });
-    expect(focusable.at(-1)).toHaveFocus();
-    await user.tab();
-    expect(focusable[0]).toHaveFocus();
+    for (let i = 0; i < 12; i += 1) {
+      await user.tab({ shift: true });
+      expect(dialog.contains(document.activeElement)).toBe(true);
+    }
+    for (let i = 0; i < 12; i += 1) {
+      await user.tab();
+      expect(dialog.contains(document.activeElement)).toBe(true);
+    }
   });
 });
 
-describe('Filter buttons behave like radio groups (#102)', () => {
-  it('moves and selects with arrow keys, and the group is one Tab stop', async () => {
+describe('Filters are keyboard accessible (#102)', () => {
+  it('opens the category menu from the keyboard, moves with arrow keys and selects', async () => {
     const user = userEvent.setup();
     renderAt('/nutrition');
-    const group = await screen.findByRole('radiogroup', { name: /recipe category filter/i });
-    const radios = within(group).getAllByRole('radio');
-    expect(radios.filter((radio) => radio.tabIndex === 0)).toEqual([radios[0]]);
-
-    radios[0].focus();
-    await user.keyboard('{ArrowRight}');
-    expect(radios[1]).toHaveFocus();
-    expect(radios[1]).toHaveAttribute('aria-checked', 'true');
-    expect(within(group).getAllByRole('radio').filter((radio) => radio.tabIndex === 0)).toEqual([radios[1]]);
-
-    await user.keyboard('{ArrowLeft}');
-    expect(radios[0]).toHaveAttribute('aria-checked', 'true');
-    await user.keyboard('{End}');
-    expect(radios.at(-1)).toHaveAttribute('aria-checked', 'true');
-    await user.keyboard('{ArrowRight}');
-    expect(radios[0]).toHaveFocus();
-    expect(radios[0]).toHaveAttribute('aria-checked', 'true');
+    const trigger = await screen.findByRole('button', { name: /^category: all/i });
+    trigger.focus();
+    await user.keyboard('{Enter}');
+    const items = await screen.findAllByRole('menuitemradio');
+    expect(items[0]).toHaveAttribute('aria-checked', 'true');
+    await user.keyboard('{ArrowDown}');
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('button', { name: /^category: high protein/i })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: /^category: high protein/i })).toHaveFocus();
   });
 
-  it('selects an unchecked option even when it already has focus', async () => {
+  it('opens the energy menu from the keyboard and closes it with Escape', async () => {
     const user = userEvent.setup();
     renderAt('/nutrition');
-    const group = await screen.findByRole('radiogroup', { name: /recipe category filter/i });
-    const radios = within(group).getAllByRole('radio');
-    const last = radios.at(-1)!;
-
-    await user.click(last);
-    expect(last).toHaveAttribute('aria-checked', 'true');
-    await user.keyboard(' ');
-    expect(radios[0]).toHaveAttribute('aria-checked', 'true');
-    expect(last).toHaveFocus();
-    await user.keyboard('{End}');
-    expect(last).toHaveAttribute('aria-checked', 'true');
-  });
-
-  it('does not re-click an option that is already selected', async () => {
-    const user = userEvent.setup();
-    renderAt('/nutrition');
-    const group = await screen.findByRole('radiogroup', { name: /nutrition energy zone filter/i });
-    const [all, green] = within(group).getAllByRole('radio');
-
-    await user.click(green);
-    await user.keyboard(' ');
-    expect(all).toHaveAttribute('aria-checked', 'true');
-    await user.keyboard('{Home}');
-    expect(all).toHaveFocus();
-    expect(all).toHaveAttribute('aria-checked', 'true');
+    const trigger = await screen.findByRole('button', { name: /^energy:/i });
+    trigger.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    expect(trigger).toHaveFocus();
   });
 
   it('supports arrow keys in the Movement energy filter', async () => {

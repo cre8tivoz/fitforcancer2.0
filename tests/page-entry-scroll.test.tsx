@@ -194,7 +194,7 @@ describe('Movement and Nutrition page entry scroll', () => {
 
     scrollTo.mockClear();
     await user.type(screen.getByRole('textbox', { name: /search recipes/i }), 'x');
-    await waitFor(() => expect(screen.queryByText(/From ATHENA:/i)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/Suggested by Athena/i)).not.toBeInTheDocument());
     expect(scrollTo).not.toHaveBeenCalled();
   });
 });

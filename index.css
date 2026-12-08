@@ -50,6 +50,8 @@
   --border: #e4e0d6;
   --input: #e4e0d6;
   --ring: #4d5c12;
+  /* Link text on light backgrounds: dark olive, 7.4:1 on white. */
+  --link: #4d5c12;
   --radius: 0.75rem;
 }
 
@@ -72,6 +74,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-link: var(--link);
 }
 
 @layer base {

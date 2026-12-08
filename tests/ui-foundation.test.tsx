@@ -18,6 +18,27 @@ describe('ui foundation', () => {
     expect(button.className).toContain('bg-primary');
   });
 
+  it('never uses chartreuse (primary) as link text', () => {
+    render(<Button variant="link">Read more</Button>);
+    const link = screen.getByRole('button', { name: 'Read more' });
+    expect(link.className).toContain('text-link');
+    expect(link.className).not.toContain('text-primary');
+  });
+
+  it('moves focus with Up/Down in a vertical toggle group', async () => {
+    const user = userEvent.setup();
+    render(
+      <ToggleGroup orientation="vertical" aria-label="Category">
+        <ToggleGroupItem value="a">Soups</ToggleGroupItem>
+        <ToggleGroupItem value="b">Snacks</ToggleGroupItem>
+      </ToggleGroup>,
+    );
+    const soups = screen.getByRole('button', { name: 'Soups' });
+    soups.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('button', { name: 'Snacks' })).toHaveFocus();
+  });
+
   it('opens a popover on click and closes it with Escape', async () => {
     const user = userEvent.setup();
     render(

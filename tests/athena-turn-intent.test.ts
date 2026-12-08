@@ -261,6 +261,8 @@ describe('review hardening', () => {
     'My fatigue is −1/10',
     'My fatigue is 11',
     'My fatigue is 7.5',
+    'My fatigue is 7.5.',
+    'My fatigue is 7.5/10',
     'My fatigue is 6,5/10',
     'Set my fatigue to -1',
     'Feeling 11/10 today',
@@ -274,6 +276,8 @@ describe('review hardening', () => {
     'My fatigue is 7',
     'My pain is 11/10',
     'My fatigue lasted 12 days',
+    'my fatigue lasted 12.5 hours',
+    'fatigue: 12.5 hours after treatment',
     'Yesterday my fatigue was 11',
   ])('does not misclassify valid or unrelated sentences as unusable scores: %s', (text) => {
     expect(isUnusableScoreAnswer(text)).toBe(false);

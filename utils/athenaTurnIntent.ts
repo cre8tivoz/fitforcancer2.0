@@ -176,7 +176,7 @@ export const isSafetyConcern = (text: string): boolean =>
     text,
   );
 
-const RAW_NUMERIC = String.raw`(${MINUS_SIGN}?\d{1,3}(?:[.,]\d+)?)`;
+const RAW_NUMERIC = String.raw`(?<![\d.,\-\u2212\uFF0D])(${MINUS_SIGN}?\d+(?:[.,]\d+)?)(?!(?:[.,]\d|\d))`;
 
 const isInvalidScoreToken = (raw: string): boolean =>
   toScore(raw) === null || /[.,\-\u2212\uFF0D]/.test(raw);

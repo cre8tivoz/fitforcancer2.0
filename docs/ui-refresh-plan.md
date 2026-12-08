@@ -1,6 +1,6 @@
 # UI refresh plan: de-slopping the non-Athena screens
 
-_Drafted 8 December 2026. Status: proposal, awaiting sign-off._
+_Drafted 8 December 2026. Decisions agreed the same day (see the end of this document)._
 
 ## What's wrong today (checked against the running app)
 
@@ -51,7 +51,29 @@ Calm, editorial and quiet, in line with the September research (`docs/card-ui-po
 - Reduced motion is respected. No new decorative animation.
 - Watch the bundle size. Only add components a screen actually uses.
 
-## Open decisions
+## Agreed decisions (8 December 2026)
 
-1. **Safety notes on Movement cards**: move them fully into the detail view (my recommendation), or keep a one-line hint on the card?
-2. **Navigation**: should the non-Athena pages use Athena's logo menu instead of the six-tab bar (my recommendation)?
+1. **Inform and support, not caution.** No warnings, disclaimers or legalese up front. Movement safety notes move into the detail view inside a quiet, collapsed accordion ("Before you start"). Sources sit behind a small popover. Athena's red-flag symptom replies in chat stay as they are; that's chat behaviour, not page clutter.
+2. **One menu everywhere.** Every page uses Athena's logo menu and light header. The dark six-tab bar and the big footer card are retired, and their links move into the logo menu.
+3. **No chips.** The card pills go. Filters collapse into a single popover button per filter (for example "Energy: Yellow ▾"), not rows of pills.
+4. **Component sources.** shadcn is the baseline. The Origin UI look for popovers comes via **coss ui** (Origin's successor, rebuilt on Base UI). **ReUI** (Base UI variants) supplies a few extras. One primitive layer only, Base UI, so we don't ship Radix and Base UI side by side.
+
+## Chartreuse, used accessibly
+
+`#c8e44a` is bright, so its role is fill only:
+
+| Use | Colours | Contrast | OK? |
+|---|---|---|---|
+| Button or popover trigger fill with dark text | `#1a2821` on `#c8e44a` | 10.7:1 | Yes |
+| Chartreuse text on white or cream | `#c8e44a` on `#ffffff` | 1.4:1 | Never |
+| Focus ring or outline on light backgrounds | chartreuse alone | under 3:1 | No: use a dark olive `#4d5c12` ring (7.4:1) or a dark inner ring |
+| Chartreuse on the dark nav colour | `#c8e44a` on `#1a2821` | 10.7:1 | Yes |
+
+Links and small accents on light backgrounds use the dark olive or the existing green `#52796f` (4.9:1).
+
+## Where popovers earn their place
+
+- **Filter buttons**: one per filter, opening a short list.
+- **Source**: a small "Source" button in the detail view opens the reference and its link.
+- **Energy zone**: tapping the zone dot explains what the zone means, in one line.
+- **Logo menu**: Athena's menu becomes a proper popover or dropdown menu on every page.

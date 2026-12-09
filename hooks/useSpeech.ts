@@ -44,6 +44,8 @@ export interface UseSpeechReturn {
   isSupported: boolean;
   /** A plain-language message when dictation could not start or stopped with an error. */
   error: string | null;
+  /** Words heard so far in the current session, before they are final. */
+  interimTranscript: string;
   startListening: () => void;
   stopListening: () => void;
   /** Stops at once and throws away any result still on its way (used when data is cleared). */
@@ -70,95 +72,177 @@ export const speechErrorMessage = (code: string | undefined): string | null => {
   }
 };
 
+/** Longest a single dictation may run before it is stopped for the user. */
+export const MAX_SESSION_MS = 20_000;
+/** How long to wait for the browser to confirm a stop before resetting anyway. */
+export const STOP_GRACE_MS = 1_500;
+
 export function UseSpeech(onResult: (transcript: string) => void): UseSpeechReturn {
   const [isListening, setIsListening] = useState(false);
   const [isSupported, setIsSupported] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
-  // False after a cancel, so a late result cannot refill a draft that was just cleared.
-  const acceptResultsRef = useRef(false);
-  // Callers usually pass a new function each render. Keep the latest one in a
-  // ref so the recogniser is created once and is not stopped by a re-render.
+  const [interimTranscript, setInterimTranscript] = useState('');
+  // Each tap gets a fresh recogniser. Some browsers (notably Safari on iPhone
+  // and iPad) stop delivering results when one recogniser is started a second
+  // time. Events from any recogniser other than the current one are ignored.
+  const sessionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const listeningRef = useRef(false);
+  // Words heard but not yet marked final. Safari can end a session without a
+  // final result, so these are kept and used when the session ends.
+  const pendingRef = useRef('');
+  const timerRef = useRef<number | null>(null);
+  // Callers usually pass a new function each render; keep the latest one.
   const onResultRef = useRef(onResult);
   useEffect(() => {
     onResultRef.current = onResult;
   }, [onResult]);
 
-  useEffect(() => {
-    const SpeechRecognitionApi = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognitionApi) {
-      setIsSupported(false);
-      return;
+  const clearTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
     }
+  }, []);
+
+  const detach = (recognition: BrowserSpeechRecognition) => {
+    recognition.onresult = null;
+    recognition.onerror = null;
+    recognition.onend = null;
+  };
+
+  const halt = (recognition: BrowserSpeechRecognition) => {
+    try {
+      if (recognition.abort) recognition.abort();
+      else recognition.stop();
+    } catch {
+      // Already stopped.
+    }
+  };
+
+  /** Ends the current session, keeping any words heard so far. */
+  const finish = useCallback(
+    (recognition: BrowserSpeechRecognition) => {
+      if (sessionRef.current !== recognition) return;
+      clearTimer();
+      sessionRef.current = null;
+      detach(recognition);
+      const pending = pendingRef.current.trim();
+      pendingRef.current = '';
+      setInterimTranscript('');
+      if (pending) onResultRef.current(pending);
+      listeningRef.current = false;
+      setIsListening(false);
+    },
+    [clearTimer],
+  );
+
+  /** Ends the current session at once and throws away anything not yet delivered. */
+  const cancelListening = useCallback(() => {
+    clearTimer();
+    const recognition = sessionRef.current;
+    sessionRef.current = null;
+    pendingRef.current = '';
+    setInterimTranscript('');
+    if (recognition) {
+      detach(recognition);
+      halt(recognition);
+    }
+    listeningRef.current = false;
+    setIsListening(false);
+    setError(null);
+  }, [clearTimer]);
+
+  useEffect(() => {
+    setIsSupported(Boolean(window.SpeechRecognition || window.webkitSpeechRecognition));
+    return () => {
+      clearTimer();
+      const recognition = sessionRef.current;
+      sessionRef.current = null;
+      if (recognition) {
+        detach(recognition);
+        halt(recognition);
+      }
+    };
+  }, [clearTimer]);
+
+  const startListening = useCallback(() => {
+    const SpeechRecognitionApi = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognitionApi) return;
+    // Throw away a session that never finished properly before starting again.
+    if (sessionRef.current) cancelListening();
+    setError(null);
 
     const recognition = new SpeechRecognitionApi();
     recognition.continuous = false;
-    recognition.interimResults = false;
+    recognition.interimResults = true;
     recognition.lang = 'en-AU';
 
     recognition.onresult = (event) => {
-      if (!acceptResultsRef.current) return;
-      const transcript = Array.from(event.results)
-        .slice(event.resultIndex)
-        .map((result) => result[0]?.transcript ?? '')
-        .join(' ')
-        .trim();
-      if (transcript) onResultRef.current(transcript);
+      if (sessionRef.current !== recognition) return;
+      let finalText = '';
+      let interimText = '';
+      for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        const result = event.results[index];
+        const text = result?.[0]?.transcript ?? '';
+        if (result?.isFinal) finalText += ` ${text}`;
+        else interimText += ` ${text}`;
+      }
+      finalText = finalText.trim();
+      if (finalText) {
+        pendingRef.current = '';
+        setInterimTranscript('');
+        onResultRef.current(finalText);
+      } else {
+        pendingRef.current = interimText.trim();
+        setInterimTranscript(pendingRef.current);
+      }
     };
-
     recognition.onerror = (event) => {
+      if (sessionRef.current !== recognition) return;
       setError(speechErrorMessage(event.error));
-      setIsListening(false);
+      finish(recognition);
     };
-    recognition.onend = () => setIsListening(false);
+    recognition.onend = () => finish(recognition);
 
-    recognitionRef.current = recognition;
-    setIsSupported(true);
-
-    return () => {
-      recognition.onresult = null;
-      recognition.onerror = null;
-      recognition.onend = null;
-      recognition.stop();
-      recognitionRef.current = null;
-    };
-  }, []);
-
-  const startListening = useCallback(() => {
-    const recognition = recognitionRef.current;
-    if (!recognition) return;
-    setError(null);
+    sessionRef.current = recognition;
     try {
-      acceptResultsRef.current = true;
       recognition.start();
-      setIsListening(true);
     } catch {
-      // start() throws if a session is already running; reset rather than get stuck.
-      acceptResultsRef.current = false;
+      sessionRef.current = null;
+      detach(recognition);
+      listeningRef.current = false;
       setIsListening(false);
+      return;
     }
-  }, []);
+    listeningRef.current = true;
+    setIsListening(true);
+    // Some browsers never report that a session ended; stop it for the user.
+    clearTimer();
+    timerRef.current = window.setTimeout(() => {
+      halt(recognition);
+      finish(recognition);
+    }, MAX_SESSION_MS);
+  }, [cancelListening, clearTimer, finish]);
 
   const stopListening = useCallback(() => {
-    recognitionRef.current?.stop();
+    const recognition = sessionRef.current;
+    listeningRef.current = false;
     setIsListening(false);
-  }, []);
-
-  const cancelListening = useCallback(() => {
-    acceptResultsRef.current = false;
-    const recognition = recognitionRef.current;
-    if (recognition) {
-      if (recognition.abort) recognition.abort();
-      else recognition.stop();
+    if (!recognition) return;
+    try {
+      recognition.stop();
+    } catch {
+      // Already stopped.
     }
-    setIsListening(false);
-    setError(null);
-  }, []);
+    // Wait briefly for the last words, then reset even if the browser stays quiet.
+    clearTimer();
+    timerRef.current = window.setTimeout(() => finish(recognition), STOP_GRACE_MS);
+  }, [clearTimer, finish]);
 
   const toggleListening = useCallback(() => {
-    if (isListening) stopListening();
+    if (listeningRef.current) stopListening();
     else startListening();
-  }, [isListening, startListening, stopListening]);
+  }, [startListening, stopListening]);
 
-  return { isListening, isSupported, error, startListening, stopListening, cancelListening, toggleListening };
+  return { isListening, isSupported, error, interimTranscript, startListening, stopListening, cancelListening, toggleListening };
 }

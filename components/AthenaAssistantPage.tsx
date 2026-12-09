@@ -215,7 +215,8 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
   const handleSend = (text?: string) => {
     // With no signal, or a message over the limit, the draft stays in the box.
     if (!isOnline || isDraftTooLong) return;
-    speech.stopListening();
+    // Drop half-heard words so they cannot land in the next message.
+    speech.cancelListening();
     if (showHint) dismissHint();
     sendMessage(text);
   };
@@ -529,6 +530,11 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
             <p id="athena-message-length" role="status" className="mt-2 text-xs text-slate-600">
               That’s a bit long for one message. Could you shorten it, or send it in two parts? (
               {input.trim().length.toLocaleString('en-AU')} of {ATHENA_MAX_MESSAGE_CHARS.toLocaleString('en-AU')} characters)
+            </p>
+          )}
+          {speech.isListening && (
+            <p className="mt-2 text-xs text-slate-600" aria-live="polite">
+              {speech.interimTranscript ? `Hearing: “${speech.interimTranscript}”` : 'Listening… speak now. Tap the microphone to stop.'}
             </p>
           )}
           {speech.error && (

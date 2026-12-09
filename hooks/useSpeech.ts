@@ -236,7 +236,11 @@ export function UseSpeech(onResult: (transcript: string) => void): UseSpeechRetu
     }
     // Wait briefly for the last words, then reset even if the browser stays quiet.
     clearTimer();
-    timerRef.current = window.setTimeout(() => finish(recognition), STOP_GRACE_MS);
+    timerRef.current = window.setTimeout(() => {
+      // The browser never confirmed the stop: shut the microphone off for sure.
+      halt(recognition);
+      finish(recognition);
+    }, STOP_GRACE_MS);
   }, [clearTimer, finish]);
 
   const toggleListening = useCallback(() => {

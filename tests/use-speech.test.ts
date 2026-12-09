@@ -102,6 +102,7 @@ describe('UseSpeech', () => {
     expect(first.stop).toHaveBeenCalled();
     expect(result.current.isListening).toBe(false);
     act(() => vi.advanceTimersByTime(STOP_GRACE_MS));
+    expect(first.abort).toHaveBeenCalled();
     expect(onResult).toHaveBeenCalledWith('quiet browser');
 
     act(() => result.current.toggleListening());

@@ -25,6 +25,7 @@ interface BrowserSpeechRecognition {
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
+  abort?: () => void;
 }
 
 interface SpeechRecognitionConstructor {
@@ -45,6 +46,8 @@ export interface UseSpeechReturn {
   error: string | null;
   startListening: () => void;
   stopListening: () => void;
+  /** Stops at once and throws away any result still on its way (used when data is cleared). */
+  cancelListening: () => void;
   toggleListening: () => void;
 }
 
@@ -72,6 +75,8 @@ export function UseSpeech(onResult: (transcript: string) => void): UseSpeechRetu
   const [isSupported, setIsSupported] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  // False after a cancel, so a late result cannot refill a draft that was just cleared.
+  const acceptResultsRef = useRef(false);
   // Callers usually pass a new function each render. Keep the latest one in a
   // ref so the recogniser is created once and is not stopped by a re-render.
   const onResultRef = useRef(onResult);
@@ -92,6 +97,7 @@ export function UseSpeech(onResult: (transcript: string) => void): UseSpeechRetu
     recognition.lang = 'en-AU';
 
     recognition.onresult = (event) => {
+      if (!acceptResultsRef.current) return;
       const transcript = Array.from(event.results)
         .slice(event.resultIndex)
         .map((result) => result[0]?.transcript ?? '')
@@ -123,10 +129,12 @@ export function UseSpeech(onResult: (transcript: string) => void): UseSpeechRetu
     if (!recognition) return;
     setError(null);
     try {
+      acceptResultsRef.current = true;
       recognition.start();
       setIsListening(true);
     } catch {
       // start() throws if a session is already running; reset rather than get stuck.
+      acceptResultsRef.current = false;
       setIsListening(false);
     }
   }, []);
@@ -136,10 +144,21 @@ export function UseSpeech(onResult: (transcript: string) => void): UseSpeechRetu
     setIsListening(false);
   }, []);
 
+  const cancelListening = useCallback(() => {
+    acceptResultsRef.current = false;
+    const recognition = recognitionRef.current;
+    if (recognition) {
+      if (recognition.abort) recognition.abort();
+      else recognition.stop();
+    }
+    setIsListening(false);
+    setError(null);
+  }, []);
+
   const toggleListening = useCallback(() => {
     if (isListening) stopListening();
     else startListening();
   }, [isListening, startListening, stopListening]);
 
-  return { isListening, isSupported, error, startListening, stopListening, toggleListening };
+  return { isListening, isSupported, error, startListening, stopListening, cancelListening, toggleListening };
 }

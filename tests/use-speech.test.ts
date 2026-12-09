@@ -79,6 +79,27 @@ describe('UseSpeech', () => {
     expect(result.current.error).toMatch(/dictation/i);
   });
 
+  it('ignores a late result after dictation is cancelled, then works again on the next start', () => {
+    install();
+    const onResult = vi.fn();
+    const { result } = renderHook(() => UseSpeech(onResult));
+    act(() => result.current.toggleListening());
+    act(() => result.current.cancelListening());
+    const recogniser = FakeRecognition.instances[0];
+    expect(recogniser.abort).toHaveBeenCalled();
+    act(() => {
+      recogniser.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: 'late words' } }] });
+    });
+    expect(onResult).not.toHaveBeenCalled();
+    expect(result.current.isListening).toBe(false);
+
+    act(() => result.current.toggleListening());
+    act(() => {
+      recogniser.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: 'new words' } }] });
+    });
+    expect(onResult).toHaveBeenCalledWith('new words');
+  });
+
   it('recovers if start() throws because a session is already running', () => {
     install();
     const { result } = renderHook(() => UseSpeech(() => {}));

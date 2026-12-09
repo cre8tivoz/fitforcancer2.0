@@ -13,7 +13,7 @@ import { useAthenaAssistant } from '../hooks/useAthenaAssistant';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { ATHENA_MAX_MESSAGE_CHARS } from '../utils/athenaLimits';
 import { usePdfGenerating } from '../hooks/usePdfGenerating';
-import { UseSpeech } from '../hooks/useSpeech';
+import { UseSpeech, VOICE_INPUT_ENABLED } from '../hooks/useSpeech';
 import { openCaregiverPdfInNewTab } from '../utils/caregiverPdf';
 import { exportConversationAsText } from '../utils/chatExport';
 import { trackCancerTypeSelected, trackPageView } from '../utils/analytics';
@@ -508,7 +508,7 @@ const AthenaAssistantPage: React.FC<AthenaAssistantPageProps> = ({
             </PromptInputBody>
             <PromptInputFooter>
               <PromptInputTools>
-                {speech.isSupported && (
+                {VOICE_INPUT_ENABLED && speech.isSupported && (
                   <PromptInputButton
                     onClick={speech.toggleListening}
                     aria-label={speech.isListening ? 'Stop voice dictation' : 'Start voice dictation for Athena message'}

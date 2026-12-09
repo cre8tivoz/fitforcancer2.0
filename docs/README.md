@@ -18,6 +18,7 @@ Every document in this repo, with one line on what it is. Living docs are kept u
 | Document | What it is |
 |---|---|
 | [Front-end UI guide](frontend-ui.md) | The living guide: design principles, tokens, components, page patterns, accessibility, how to add a UI piece, and how the UI is tested |
+| [Voice input](voice-input.md) | Known issue: why voice input is switched off, what was tried, and how to help fix it on iPhone and iPad |
 
 ## ATHENA
 

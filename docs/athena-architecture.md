@@ -334,7 +334,7 @@ The current surface includes:
 - `PromptInput` multiline composer (chartreuse send button with dark text);
 - `Suggestion` starter actions;
 - an overlaid jump-to-latest control outside the scrolling viewport;
-- voice dictation where supported;
+- voice dictation, currently switched off (see [Voice input](voice-input.md));
 - compact recommendation cards attached to the assistant message that produced them, opening a detail sheet.
 
 ### Header and menu
@@ -359,7 +359,7 @@ Per-message download controls are intentionally omitted. Both exports live in th
 
 Both files are generated in the browser. The caregiver PDF includes defensive page-flow handling for long check-in notes and ASCII-safe transliteration because jsPDF's built-in Helvetica font is not fully Unicode-capable.
 
-The textarea remains editable while ATHENA is responding so the user can draft their next message. The submit and voice controls remain blocked during the active request, and `onSendMessage` also rejects concurrent sends.
+The textarea remains editable while ATHENA is responding so the user can draft their next message. The submit control (and the voice control, when switched on) remains blocked during the active request, and `onSendMessage` also rejects concurrent sends.
 
 ## Public information architecture
 

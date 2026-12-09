@@ -96,6 +96,7 @@ We are particularly interested in contributors who can help with:
 1. **Design and UX** — improving the visual system, cards, mobile experience, accessibility and overall ease of use without increasing cognitive load.
 2. **ATHENA's AI framework and reliability** — stronger model orchestration, streaming behaviour, tool use, failure handling, testing and ways to make the assistant more dependable.
 3. **Overall web-app reliability** — regression coverage, accessibility, performance, browser edge cases and graceful failure states.
+4. **Voice input on iPhone and iPad** — ATHENA's microphone button is switched off because speech-to-text only works once per page on iOS Safari. This is probably the biggest single piece where outside help would make a difference. See [docs/voice-input.md](docs/voice-input.md) and [issue #123](https://github.com/cre8tivoz/fitforcancer2.0/issues/123).
 
 If that sounds useful, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 

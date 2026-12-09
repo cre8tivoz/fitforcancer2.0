@@ -72,7 +72,7 @@ The current architecture is now stable enough that the next phase is primarily *
 - `Conversation`, `Message`, `PromptInput` and `Suggestion` patterns.
 - multiline composer with Enter-to-send and Shift+Enter newline.
 - IME-safe submit behaviour.
-- voice dictation retained.
+- voice dictation retained in code but switched off until it works on iPhone and iPad ([#123](https://github.com/cre8tivoz/fitforcancer2.0/issues/123)).
 - composer remains editable while ATHENA responds so users can draft the next message.
 - live-edge behaviour that does not pull the user down if they scroll back.
 - jump-to-latest control stays overlaid outside the scrolling viewport.

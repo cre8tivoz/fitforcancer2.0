@@ -457,8 +457,9 @@ const Resources: React.FC<ResourcesProps> = ({ onClearSavedData }) => {
             </section>
 
             <section className="space-y-2">
-              <p><strong className="text-foreground">3. Voice dictation uses your browser&apos;s speech-recognition feature</strong></p>
-              <p>Fit for Cancer uses the browser Web Speech interface for dictation. The app does not separately save an audio recording or upload an audio file to the Fit for Cancer backend. Whether speech recognition happens entirely on your device or uses a browser, operating-system, or provider service depends on the browser and device you are using, so it should not be described as guaranteed local-only processing.</p>
+              <p><strong className="text-foreground">3. Voice dictation is switched off for now</strong></p>
+              <p>Fit for Cancer&apos;s own microphone button is switched off while we make it work reliably on iPhone and iPad. Your phone or tablet keyboard&apos;s own dictation still works in the chat box, under your device maker&apos;s privacy terms.</p>
+              <p>When our button returns, it will use the browser Web Speech interface for dictation. The app does not separately save an audio recording or upload an audio file to the Fit for Cancer backend. Whether speech recognition happens entirely on your device or uses a browser, operating-system, or provider service depends on the browser and device you are using, so it should not be described as guaranteed local-only processing.</p>
             </section>
 
             <section className="space-y-2">

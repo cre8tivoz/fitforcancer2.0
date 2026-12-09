@@ -70,6 +70,10 @@ Also useful:
 - documentation that keeps shipped behaviour and technical docs aligned;
 - verified Australian resource-link maintenance.
 
+### 4. Voice input on iPhone and iPad
+
+ATHENA's microphone button is switched off. Speech-to-text works once per page on iPhone and iPad, then stops returning words. This is a known Safari problem, and it is probably the biggest single piece where outside help would make a difference. Read [Voice input](docs/voice-input.md) and [issue #123](https://github.com/cre8tivoz/fitforcancer2.0/issues/123) first. Sending audio to a transcription service touches privacy, so discuss that route with a maintainer before you build it.
+
 ## The important ATHENA rule
 
 The established product boundary is:

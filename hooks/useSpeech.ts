@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+/**
+ * Voice input is turned off until it works reliably on iPhone and iPad.
+ * See GitHub issue #123 and docs/voice-input.md before switching it back on:
+ * the microphone must also be allowed in vercel.json.
+ */
+export const VOICE_INPUT_ENABLED = false;
+
 interface SpeechRecognitionResultLike {
   readonly isFinal: boolean;
   readonly 0: {
@@ -168,8 +175,12 @@ export function UseSpeech(onResult: (transcript: string) => void): UseSpeechRetu
   const startListening = useCallback(() => {
     const SpeechRecognitionApi = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognitionApi) return;
-    // Throw away a session that never finished properly before starting again.
-    if (sessionRef.current) cancelListening();
+    // Close a session that is still finishing, keeping any words it already heard.
+    const previous = sessionRef.current;
+    if (previous) {
+      halt(previous);
+      finish(previous);
+    }
     setError(null);
 
     const recognition = new SpeechRecognitionApi();
@@ -221,7 +232,7 @@ export function UseSpeech(onResult: (transcript: string) => void): UseSpeechRetu
       halt(recognition);
       finish(recognition);
     }, MAX_SESSION_MS);
-  }, [cancelListening, clearTimer, finish]);
+  }, [clearTimer, finish]);
 
   const stopListening = useCallback(() => {
     const recognition = sessionRef.current;

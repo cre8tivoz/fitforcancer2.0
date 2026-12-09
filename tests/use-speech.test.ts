@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MAX_SESSION_MS, STOP_GRACE_MS, UseSpeech } from '../hooks/useSpeech';
+import { MAX_SESSION_MS, STOP_GRACE_MS, UseSpeech, VOICE_INPUT_ENABLED } from '../hooks/useSpeech';
 
 type Result = { isFinal: boolean; 0: { transcript: string } };
 
@@ -142,6 +142,19 @@ describe('UseSpeech', () => {
     expect(result.current.isListening).toBe(true);
   });
 
+  it('keeps words still being heard when the mic is tapped again straight after Stop', () => {
+    const onResult = vi.fn();
+    const { result } = renderHook(() => UseSpeech(onResult));
+    act(() => result.current.toggleListening());
+    const first = latest();
+    act(() => first.say('almost done', false));
+    act(() => result.current.toggleListening()); // Stop
+    act(() => result.current.toggleListening()); // Start again before the browser confirms
+    expect(onResult).toHaveBeenCalledWith('almost done');
+    expect(FakeRecognition.instances).toHaveLength(2);
+    expect(result.current.isListening).toBe(true);
+  });
+
   it('stops a session that never ends on its own', () => {
     vi.useFakeTimers();
     const { result } = renderHook(() => UseSpeech(() => {}));
@@ -209,7 +222,7 @@ describe('UseSpeech', () => {
 });
 
 describe('deployment headers', () => {
-  it('lets this site use the microphone for voice input', async () => {
+  it('only lets this site use the microphone while voice input is switched on', async () => {
     const { readFileSync } = await import('node:fs');
     const config = JSON.parse(readFileSync('vercel.json', 'utf8')) as {
       headers: { headers: { key: string; value: string }[] }[];
@@ -217,7 +230,13 @@ describe('deployment headers', () => {
     const policy = config.headers
       .flatMap((entry) => entry.headers)
       .find((header) => header.key === 'Permissions-Policy')?.value;
-    expect(policy).toContain('microphone=(self)');
+    expect(policy).toContain(VOICE_INPUT_ENABLED ? 'microphone=(self)' : 'microphone=()');
     expect(policy).toContain('camera=()');
+  });
+
+  it('hides the ATHENA microphone button while voice input is switched off', async () => {
+    const { readFileSync } = await import('node:fs');
+    const page = readFileSync('components/AthenaAssistantPage.tsx', 'utf8');
+    expect(page).toContain('{VOICE_INPUT_ENABLED && speech.isSupported && (');
   });
 });

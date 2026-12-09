@@ -91,6 +91,38 @@ describe('UseSpeech', () => {
     expect(onResult).toHaveBeenCalledWith('half a sentence');
   });
 
+  it('keeps earlier half-heard words that did not change in this update', () => {
+    const onResult = vi.fn();
+    const { result } = renderHook(() => UseSpeech(onResult));
+    act(() => result.current.toggleListening());
+    const interim = (text: string): Result => ({ isFinal: false, 0: { transcript: text } });
+    act(() => latest().onresult?.({ resultIndex: 0, results: [interim('hello'), interim('wor')] }));
+    act(() => latest().onresult?.({ resultIndex: 1, results: [interim('hello'), interim('world')] }));
+    expect(result.current.interimTranscript).toBe('hello world');
+    act(() => latest().onend?.());
+    expect(onResult).toHaveBeenCalledWith('hello world');
+  });
+
+  it('keeps half-heard words that arrive alongside final words', () => {
+    const onResult = vi.fn();
+    const { result } = renderHook(() => UseSpeech(onResult));
+    act(() => result.current.toggleListening());
+    act(() =>
+      latest().onresult?.({
+        resultIndex: 0,
+        results: [
+          { isFinal: true, 0: { transcript: 'hello' } },
+          { isFinal: false, 0: { transcript: 'world' } },
+        ],
+      }),
+    );
+    expect(onResult).toHaveBeenLastCalledWith('hello');
+    expect(result.current.interimTranscript).toBe('world');
+    act(() => latest().onend?.());
+    expect(onResult).toHaveBeenCalledTimes(2);
+    expect(onResult).toHaveBeenLastCalledWith('world');
+  });
+
   it('resets after a stop even if the browser never confirms it, and can start again', () => {
     vi.useFakeTimers();
     const onResult = vi.fn();

@@ -179,23 +179,22 @@ export function UseSpeech(onResult: (transcript: string) => void): UseSpeechRetu
 
     recognition.onresult = (event) => {
       if (sessionRef.current !== recognition) return;
+      // Final words: only entries that changed in this event, so none are sent twice.
       let finalText = '';
-      let interimText = '';
       for (let index = event.resultIndex; index < event.results.length; index += 1) {
         const result = event.results[index];
-        const text = result?.[0]?.transcript ?? '';
-        if (result?.isFinal) finalText += ` ${text}`;
-        else interimText += ` ${text}`;
+        if (result?.isFinal) finalText += ` ${result[0]?.transcript ?? ''}`;
       }
+      // Half-heard words: rebuilt from the whole list, because unchanged entries sit before resultIndex.
+      let interimText = '';
+      for (let index = 0; index < event.results.length; index += 1) {
+        const result = event.results[index];
+        if (result && !result.isFinal) interimText += ` ${result[0]?.transcript ?? ''}`;
+      }
+      pendingRef.current = interimText.trim();
+      setInterimTranscript(pendingRef.current);
       finalText = finalText.trim();
-      if (finalText) {
-        pendingRef.current = '';
-        setInterimTranscript('');
-        onResultRef.current(finalText);
-      } else {
-        pendingRef.current = interimText.trim();
-        setInterimTranscript(pendingRef.current);
-      }
+      if (finalText) onResultRef.current(finalText);
     };
     recognition.onerror = (event) => {
       if (sessionRef.current !== recognition) return;

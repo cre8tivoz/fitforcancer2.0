@@ -22,15 +22,15 @@ const formatCancerTypeLabel = (cancerType?: CancerTypeOption, isMyelomaPatient?:
 // Allergen keys need full wording: "no wheat" loses the gluten part, and
 // "no tree nut" reads oddly. Unknown keys keep the generic rendering.
 const ALLERGEN_DESCRIPTIONS: Record<string, string> = {
-    peanut: "no peanuts",
-    tree_nut: "no tree nuts",
-    milk: "no milk or dairy",
-    egg: "no eggs",
-    fish: "no fish",
-    shellfish: "no shellfish",
-    wheat: "no wheat or gluten (coeliac-safe)",
-    sesame: "no sesame",
-    soy: "no soy",
+  peanut: "no peanuts",
+  tree_nut: "no tree nuts",
+  milk: "no milk or dairy",
+  egg: "no eggs",
+  fish: "no fish",
+  shellfish: "no shellfish",
+  wheat: "no wheat or gluten (coeliac-safe)",
+  sesame: "no sesame",
+  soy: "no soy",
 };
 
 const buildFoodRestrictionsBlock = (restrictions?: DietaryRestrictions): string => {
@@ -38,9 +38,9 @@ const buildFoodRestrictionsBlock = (restrictions?: DietaryRestrictions): string 
   const items: string[] = [];
   if (restrictions.vegan) items.push("vegan (no animal products)");
   else if (restrictions.vegetarian) items.push("vegetarian (no meat or fish)");
-    for (const allergen of restrictions.excludedAllergens ?? []) {
-          items.push(ALLERGEN_DESCRIPTIONS[allergen] ?? `no ${ allergen.replace(/_/g, " ")}`);
-    }
+  for (const allergen of restrictions.excludedAllergens ?? []) {
+    items.push(ALLERGEN_DESCRIPTIONS[allergen] ?? `no ${allergen.replace(/_/g, " ")}`);
+  }
   if (!items.length) return "";
   return `FOOD RESTRICTIONS STATED EARLIER IN THIS CHAT
 The user said earlier in this conversation (some of it may no longer be shown) that their food must be: ${items.join("; ")}.

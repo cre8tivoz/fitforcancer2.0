@@ -219,6 +219,14 @@ describe("deterministic swap exclusions", () => {
     expect(finalRequest).toContain("no tree nut");
     expect(finalRequest).toContain("including any general idea you offer when no catalogue recipe fits");
   });
+    it("keeps the gluten restriction when wheat is only in context", () => {
+          const context = { fatigueScore: 7, fatigueZone: null, isMyelomaPatient: false, dietaryRestrictions: { excludedAllergens: ["wheat", "tree_nut", "milk"] } };
+          const instruction = getSystemInstruction(context);    expect(instruction).toContain("FOOD RESTRICTIONS STATED EARLIER IN THIS CHAT");
+          expect(instruction).toContain("no wheat or gluten (coeliac-safe)");
+          expect(instruction).toContain("no tree nuts");
+          expect(instruction).toContain("no milk or dairy");
+          expect(instruction).not.toContain("must be: no wheat.");
+    });
 
   it("adds no restrictions section when none were stated", () => {
     const context = { fatigueScore: 7, fatigueZone: null, isMyelomaPatient: false };
